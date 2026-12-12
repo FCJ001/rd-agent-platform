@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
 <title>RD Agent Platform — 研发过程智能助手</title>
 <style>
 /* ══════════════════════════════════════════════════════════════
@@ -51,6 +52,7 @@
    Reset & Base
    ══════════════════════════════════════════════════════════════ */
 *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+[hidden] { display:none !important; }
 html, body { height:100%; overflow:hidden; }
 body {
   font-family: var(--font);
@@ -272,6 +274,71 @@ body {
 .triage-jump{margin-left:auto;flex-shrink:0;border:1px solid rgba(37,99,235,.45);background:#fff;color:#2563eb;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
 .triage-jump:hover{background:#2563eb;color:#fff}
 .triage-banner{display:flex;align-items:center;gap:6px;margin:10px 16px;padding:8px 12px;border-radius:8px;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.35);color:#2563eb;font-size:13px;line-height:1.4}
+
+.case-tools{display:none}
+.case-panel{overflow-wrap:anywhere}
+.case-panel section{padding:12px 0;border-top:1px solid var(--border)}
+.case-panel h3{font-size:13px;color:var(--title);margin:0 0 7px}
+.case-panel p,.case-panel dd,.case-panel summary{line-height:1.55}
+.case-panel dt,.case-meta{font-size:12px;color:var(--muted)}
+.case-panel dd{margin-bottom:6px;color:var(--title)}
+.case-panel blockquote{margin:5px 0;padding-left:9px;border-left:2px solid var(--border);white-space:pre-wrap}
+.case-panel details{margin:7px 0}
+.case-panel button,.case-tools button,.case-tools select,.case-close{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 9px;color:var(--primary);background:var(--card)}
+.case-panel button:disabled{color:var(--muted);cursor:default}
+.case-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.case-close{display:none}
+.case-dialog{margin:auto;padding:20px;max-width:min(470px,94vw);width:100%;max-height:90vh;overflow:auto;background:var(--card);color:var(--body);border:1px solid var(--border);border-radius:var(--radius)}
+#openHandoffs[hidden]{display:none}
+#handoffDialog select{padding:7px;color:var(--title);background:var(--card);font:inherit}
+#handoffContent details{border-top:1px solid var(--border);margin-top:10px;padding:10px 0}
+#handoffContent summary{cursor:pointer}
+#handoffContent p,.handoff-copy{margin:7px 0;line-height:1.5;overflow-wrap:anywhere}
+.handoff-copy{white-space:pre-wrap}
+.case-dialog::backdrop{background:rgba(15,23,42,.4)}
+.case-dialog h2{font-size:17px;color:var(--title)}
+.case-dialog label{display:grid;gap:5px;margin:12px 0;font-size:13px}
+.case-dialog input,.case-dialog textarea{width:100%;padding:8px;font:inherit;background:var(--bg);color:var(--title);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.case-dialog textarea{min-height:120px;resize:vertical}
+.case-dialog .case-meta{min-height:1.4em}
+.timing-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:0 12px}
+.timing-fields input{min-width:0}
+@media(max-width:1100px){
+  .case-tools{display:flex;gap:8px;padding:7px 14px;background:var(--card)}
+  .case-tools [hidden]{display:none}
+  .case-tools select{max-width:55%}
+  .context.open{display:block;position:fixed;inset:52px 0 0 auto;z-index:95;margin:0;width:min(360px,100%);min-width:0;height:calc(100% - 52px);box-shadow:-4px 0 18px rgba(0,0,0,.18)}
+  .case-close{display:block;margin-left:auto;margin-bottom:10px}
+}
+@media(max-width:700px){
+  .topbar{padding:0 8px;gap:6px}.topbar .logo span,.topbar #statusText{display:none}
+  .chat-area{padding:12px}.input-bar{padding:10px}.input-bar textarea{min-width:0}
+  .capability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.triage-banner{flex-wrap:wrap}
+}
+@media(min-width:701px){.case-tools select{display:none}.case-tools:not(:has(button:not([hidden]))){display:none}}
+#historyDialog{max-width:min(640px,94vw);font-size:14px}
+.history-heading,#historySearch{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.history-heading h2{flex:1}
+#historySearch input{flex:1;min-width:0;padding:10px 12px}
+#historySearch .action-btn.primary{background:var(--primary);color:white;padding:9px 17px}
+.history-hit{padding:9px 0;border-top:1px solid var(--border);font-size:13px}
+.history-hit summary{cursor:pointer;color:var(--title)}
+.history-hit summary span{display:block;margin:2px 0 0 15px;font-variant-numeric:tabular-nums}
+.history-hit p{margin:7px 0}
+.history-hit b{color:var(--muted);font-weight:500}
+#historyResults .history-hit{padding:14px 0;margin:0}
+#historyResults .history-hit summary{font-size:15px}
+#historyResults .case-meta{margin-bottom:6px}
+@media(max-width:1000px){
+  .topbar{gap:8px;padding:0 10px}.topbar .logo span,.topbar #statusText{display:none}
+  .topbar .action-btn{white-space:nowrap;padding:6px 9px}
+}
+@media(max-width:600px){
+  .topbar .logo,.topbar .dot{display:none}.topbar .spacer{display:none}
+  .topbar .badge{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;margin-right:auto}
+  .topbar{gap:4px;padding:0 6px}.topbar .action-btn{padding:6px;font-size:12px}
+  .topbar .icon-btn{width:24px;flex-shrink:0}
+}
 </style>
 </head>
 <body>
@@ -284,12 +351,10 @@ body {
     <span style="font-size:12px;color:var(--muted)" id="statusText">检测中…</span>
     <div class="spacer"></div>
     <button class="icon-btn" onclick="toggleTheme()" title="切换主题">🌓</button>
-    <select id="roleSelect" onchange="onRoleChange()">
-      <option value="engineer">🔧 工程师</option>
-      <option value="business">📊 业务</option>
-      <option value="aftersales">🔧 售后</option>
-      <option value="customer">👤 客户</option>
-    </select>
+    <span id="employeeName" class="badge" hidden></span>
+    <button id="openHistory" class="action-btn secondary" hidden>历史工单</button>
+    <button id="openHandoffs" class="action-btn secondary" hidden onclick="chooseHandoffFolder()">复测交接</button>
+    <button id="logoutBtn" class="action-btn secondary" hidden onclick="signOut()">退出</button>
     <button class="icon-btn" onclick="newSession()" title="新建会话">＋</button>
   </div>
 
@@ -304,6 +369,7 @@ body {
 
   <!-- ═══ Center: Chat ═══ -->
   <main class="main">
+    <div class="case-tools"><select id="mobileSessions" aria-label="切换会话" onchange="switchSession(this.value)"></select><button id="openCase" hidden aria-controls="contextPanel" aria-expanded="false" onclick="toggleCasePanel(true)">查看案件</button></div>
     <div class="chat-area" id="chatArea">
       <div class="inner" id="chatInner">
         <div class="welcome" id="welcomeScreen">
@@ -358,6 +424,8 @@ body {
 
   <!-- ═══ Right: Context Panel ═══ -->
   <aside class="context" id="contextPanel">
+    <button class="case-close" onclick="toggleCasePanel(false)">返回会话</button>
+    <div id="caseView" class="case-panel" hidden></div>
     <div id="contextContent">
       <div class="cp-title">📊 诊断上下文</div>
       <div class="cp-card" style="text-align:center;padding:40px 12px;">
@@ -367,38 +435,209 @@ body {
     </div>
   </aside>
 </div>
+<dialog id="historyDialog" class="case-dialog case-panel" aria-labelledby="historyTitle">
+  <div class="history-heading">
+    <h2 id="historyTitle">历史工单</h2>
+    <button type="button" id="reviewInbox">知识复核</button>
+    <button type="button" onclick="document.getElementById('historyDialog').close()">关闭</button>
+  </div>
+  <form id="historySearch">
+    <input id="historyQuery" aria-label="工单查询条件" placeholder="输入现象、听感或故障码" maxlength="500" required>
+    <button class="action-btn primary" type="submit">检索</button>
+  </form>
+  <div id="historyResults" aria-live="polite"></div>
+</dialog>
+<dialog id="handoffDialog" class="case-dialog" aria-labelledby="handoffTitle">
+  <h2 id="handoffTitle">复测交接</h2>
+  <div id="handoffContent"></div>
+  <p id="handoffNotice" class="case-meta" role="status"></p>
+  <button type="button" class="action-btn secondary" onclick="document.getElementById('handoffDialog').close()">关闭</button>
+</dialog>
+<dialog id="loginDialog" class="case-dialog" aria-labelledby="loginTitle">
+  <form id="loginForm">
+    <h2 id="loginTitle">员工登录</h2>
+    <label>员工访问令牌<input id="accessToken" type="password" autocomplete="off"></label>
+    <div id="devLogin" hidden><label>开发演示员工编号<input id="devEmployee" inputmode="numeric" placeholder="例如 1"></label></div>
+    <p id="loginNotice" class="case-meta" role="status"></p>
+    <button type="submit" class="action-btn primary">登录工作台</button>
+  </form>
+</dialog>
+<dialog id="reportDialog" class="case-dialog" aria-labelledby="reportTitle">
+  <form id="reportForm">
+    <h2 id="reportTitle">登记报告原文</h2>
+    <label>报告编号<input id="reportRef" required maxlength="64" pattern="[A-Za-z][A-Za-z0-9_.\-]*" placeholder="例如 LOG-17"></label>
+    <label>报告原文<textarea id="reportBody" required maxlength="100000" placeholder="保留原始换行，以便按行核对引用。"></textarea></label>
+    <p id="reportNotice" class="case-meta" role="status"></p>
+    <div class="case-actions"><button class="action-btn primary" type="submit">保存原文</button><button class="action-btn secondary" type="button" onclick="document.getElementById('reportDialog').close()">取消</button></div>
+  </form>
+</dialog>
+<dialog id="timingDialog" class="case-dialog" aria-labelledby="timingTitle">
+  <form id="timingForm">
+    <h2 id="timingTitle">核对试验时间</h2>
+    <p id="timingSource" class="case-meta"></p>
+    <label>故障所属试验编号<input name="trial" required maxlength="64"></label>
+    <div class="timing-fields">
+      <label>故障开始（本机时间）<input name="start" type="datetime-local" required step="any"></label>
+      <label>故障结束（本机时间）<input name="end" type="datetime-local" required step="any"></label>
+    </div>
+    <label>日志所属试验编号<input name="sourceTrial" required maxlength="64"></label>
+    <div class="timing-fields">
+      <label>日志记录日期<input name="logDate" type="date"></label>
+      <label>日志时区（UTC 偏移）<input name="zone" placeholder="+08:00" required pattern="[+\-][0-9]{2}:[0-5][0-9]"></label>
+    </div>
+    <label>时钟校正（秒）<input name="correction" type="number" step="1" min="-86400" max="86400" placeholder="留空表示尚未核对"></label>
+    <p class="case-meta">日志时刻加上校正秒数等于试验时刻。已确认两者同步时填 0。</p>
+    <p id="timingNotice" class="case-meta" role="status"></p>
+    <div class="case-actions"><button class="action-btn primary" type="submit">保存时间基准</button><button class="action-btn secondary" type="button" onclick="document.getElementById('timingDialog').close()">取消</button></div>
+  </form>
+</dialog>
 
 <script>
 /* ══════════════════════════════════════════════════════════════
    State
    ══════════════════════════════════════════════════════════════ */
-const BASE = 'http://localhost:8000';
+const BASE = location.protocol === 'file:' ? 'http://localhost:8000' : location.origin;
 const store = {
-  sessions: JSON.parse(localStorage.getItem('rd_sessions')||'[]'),
-  activeSid: localStorage.getItem('rd_active_sid')||'',
-  role: localStorage.getItem('rd_role')||'engineer',
-  theme: localStorage.getItem('rd_theme')||'light',
-  history: null, // current chat messages [{role,content}]
-  triageState: null, // context from last assistant reply
+  sessions: [], activeSid: '', user_id: '', role: '', accessVersion: 0,
+  theme: localStorage.getItem('rd_theme')||'light', history: null, triageState: null
 };
+let credential = null, accountGeneration = 0, accountRequests = new AbortController();
+const loginDialog = document.getElementById('loginDialog');
+const preferenceKey = () => 'rd.workbench.'+store.user_id+'.'+store.accessVersion;
+const caseViews = new Map();
+const pendingRequests = new Map();
+const loadingCases = new Map();
+const adoptingCases = new Set();
+const sessionFor = id => store.sessions.find(s => s.id === id);
+const currentSession = () => sessionFor(store.activeSid);
+const ownsSession = s => s && s.ownerId === store.user_id && sessionFor(s.id) === s;
+const uiID = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join('');
+function credentialHeaders(value) {
+  return value?.token ? {'X-Auth-Token':value.token} : {'X-User-Id':value?.employee || ''};
+}
+function headersFor(user) {
+  if (!credential || user !== store.user_id) throw new Error('请重新登录');
+  return {'Content-Type':'application/json', ...credentialHeaders(credential),
+          'X-Access-Version':String(store.accessVersion)};
+}
+async function employeeFetch(url, options) {
+  const generation = accountGeneration;
+  const resp = await fetch(url,{...options,signal:accountRequests.signal});
+  if (generation !== accountGeneration) throw new Error('员工已切换');
+  if (resp.status === 401 || (resp.status === 403 &&
+      (await resp.clone().json().catch(()=>({}))).code === 40204)) {
+    if (generation === accountGeneration) signOut('员工身份或权限已变更，请重新登录。');
+    throw new Error('请重新登录');
+  }
+  return resp;
+}
 
-// 身份由服务端认证（X-User-Id 仅 dev 环境直通；生产用 X-Auth-Token）。
-// 角色切换 = 切换演示用户（seed_users 的账号映射），前端不再自报角色。
-const ROLE_USER = { engineer:'1', business:'10', aftersales:'12', customer:'13' };
-store.user_id = ROLE_USER[store.role] || '1';
+function clearPendingStorage(keepKey) {
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith('rd.workbench.') && key.endsWith('.pending') && key!==keepKey)
+      sessionStorage.removeItem(key);
+  }
+}
+function signOut(message='', broadcast=true) {
+  const previous = store.user_id;
+  accountGeneration++;
+  accountRequests.abort();
+  accountRequests = new AbortController();
+  clearPendingStorage();
+  if (previous && broadcast) localStorage.setItem('rd.logout',JSON.stringify([previous,uiID()]));
+  sessionStorage.removeItem('rd.credential');
+  credential = null;
+  Object.assign(store,{user_id:'',role:'',accessVersion:0,sessions:[],activeSid:'',
+                       history:null,triageState:null});
+  caseViews.clear(); pendingRequests.clear(); loadingCases.clear(); adoptingCases.clear();
+  document.getElementById('reportDialog').close();
+  document.getElementById('timingDialog').close();
+  document.getElementById('timingForm').reset();
+  document.getElementById('timingSource').textContent='';
+  document.getElementById('timingNotice').textContent='';
+  document.getElementById('reportForm').reset();
+  document.getElementById('reportNotice').textContent='';
+  handoffDialog.close();
+  handoffContent.replaceChildren();
+  handoffNotice.textContent='';
+  document.getElementById('openHistory').hidden=true;
+  document.getElementById('historyDialog').close();
+  document.getElementById('historyResults').replaceChildren();
+  document.getElementById('historySearch').reset();
+  window.clearIssueReviews?.();
+  document.getElementById('openHandoffs').hidden=true;
+  document.getElementById('employeeName').textContent='';
+  document.getElementById('employeeName').hidden=true;
+  document.getElementById('logoutBtn').hidden=true;
+  document.getElementById('userInput').value='';
+  document.getElementById('sessionSearch').value='';
+  document.getElementById('loginForm').reset();
+  document.getElementById('loginNotice').textContent=message;
+  toggleCasePanel(false); setTriagePending(false); render(); renderSessionList();
+  if (!loginDialog.open) loginDialog.showModal();
+}
 
-/* ══════════════════════════════════════════════════════════════
-   Init
-   ══════════════════════════════════════════════════════════════ */
-function init() {
-  document.getElementById('roleSelect').value = store.role;
-  if (store.theme === 'dark') document.documentElement.setAttribute('data-theme','dark');
+async function signIn(value) {
+  const generation=++accountGeneration;
+  try {
+    const resp=await fetch(BASE+'/api/v1/account/me',{headers:credentialHeaders(value),cache:'no-store'});
+    if (!resp.ok) throw new Error((await errFromResp(resp)).msg);
+    const me=await resp.json();
+    if (generation!==accountGeneration) return;
+    credential=value;
+    Object.assign(store,{user_id:me.user_id,role:me.role,accessVersion:me.access_version});
+    sessionStorage.setItem('rd.credential',JSON.stringify(value));
+    const meta=JSON.parse(localStorage.getItem(preferenceKey()) || '{}');
+    store.sessions=(meta.sessions || []).map(s=>({...s,title:'诊断会话',ownerId:me.user_id,messages:[]}));
+    store.activeSid=meta.activeSid || '';
+    clearPendingStorage(preferenceKey()+'.pending');
+    const pending=JSON.parse(sessionStorage.getItem(preferenceKey()+'.pending') || '{}');
+    for (const session of store.sessions) {
+      const body=pending[session.id];
+      if (body?.session_id===session.id && typeof body.message==='string') {
+        session.retryBody=body;
+        session.messages.push({role:'user',content:body.message});
+      }
+    }
+    document.getElementById('employeeName').textContent=me.real_name || ('员工 '+me.user_id);
+    document.getElementById('openHistory').hidden=me.role!=='admin' && !(me.role==='engineer' && me.business_line && me.owner_domain_id);
+    document.getElementById('openHandoffs').hidden=me.role!=='engineer' || !me.business_line;
+    document.getElementById('employeeName').hidden=false;
+    document.getElementById('logoutBtn').hidden=false;
+    document.getElementById('loginForm').reset();
+    loginDialog.close(); restoreOrWelcome(); renderSessionList();
+  } catch (error) {
+    if (generation===accountGeneration) signOut(error.message,false);
+  }
+}
+async function init() {
+  for (const key of ['rd_sessions','rd_active_sid','rd_role']) localStorage.removeItem(key);
+  if (store.theme==='dark') document.documentElement.setAttribute('data-theme','dark');
   checkHealth();
-  restoreOrWelcome();
-  renderSessionList();
-  // 启动恢复：上个会话若还有挂起的追问，横幅和输入框提示直接就位
-  const s0 = store.sessions.find(x=>x.id===store.activeSid);
-  if (s0 && s0.triagePending) setTriagePending(true);
+  loginDialog.addEventListener('cancel',e=>e.preventDefault());
+  loginDialog.showModal();
+  document.getElementById('loginForm').onsubmit=e=>{
+    e.preventDefault();
+    const token=document.getElementById('accessToken').value.trim();
+    const employee=document.getElementById('devEmployee').value.trim();
+    if (token || employee) signIn(token?{token}:{employee});
+    else document.getElementById('loginNotice').textContent='请输入员工凭证。';
+  };
+  window.addEventListener('storage',e=>{
+    if (e.key==='rd.logout' && e.newValue && JSON.parse(e.newValue)[0]===store.user_id)
+      signOut('员工已退出。',false);
+  });
+  fetch(BASE+'/api/v1/account/mode').then(r=>r.json()).then(mode=>{
+    document.getElementById('devLogin').hidden=!mode.development_login;
+  }).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{
+    if (!document.hidden && credential) employeeFetch(BASE+'/api/v1/account/me',
+      {headers:headersFor(store.user_id),cache:'no-store'}).catch(()=>{});
+  });
+  try {
+    const saved=sessionStorage.getItem('rd.credential');
+    if (saved) await signIn(JSON.parse(saved));
+  } catch { signOut('请重新登录。',false); }
 }
 function checkHealth() {
   fetch(BASE+'/health').then(r=>r.json()).then(d=>{
@@ -413,7 +652,7 @@ function checkHealth() {
 function restoreOrWelcome() {
   if (store.activeSid && store.sessions.length) {
     const s = store.sessions.find(x=>x.id===store.activeSid);
-    if (s) { store.history = s.messages||[]; render(); return; }
+    if (ownsSession(s)) { store.history = s.messages||[]; render(); refreshCase(s); return; }
   }
   store.activeSid = ''; store.history = null;
   render();
@@ -423,11 +662,13 @@ function restoreOrWelcome() {
    Session Management
    ══════════════════════════════════════════════════════════════ */
 function newSession() {
-  const sid = 's_' + Math.random().toString(36).slice(2,8);
+  if (!credential) return;
+  const sid = 'slot-v1-' + (crypto.randomUUID?.() || uiID());
   const now = new Date();
-  store.sessions.unshift({ id:sid, title:'新诊断', createdAt:now.toISOString(), messages:[], phase:null });
+  store.sessions.unshift({ id:sid, title:'新诊断', createdAt:now.toISOString(), messages:[], phase:null, slotMode:true, ownerId:store.user_id });
   store.activeSid = sid;
-  store.history = [];
+  store.history = currentSession().messages;
+  toggleCasePanel(false);
   store.triageState = null;
   setTriagePending(false);   // activeSid 已指向新会话：旧会话的挂起标记原样保留
   persist();
@@ -443,16 +684,21 @@ function parkAndNewSession() {
 }
 
 function switchSession(sid) {
+  const s = sessionFor(sid);
+  if (!ownsSession(s)) return;
   store.activeSid = sid;
-  const s = store.sessions.find(x=>x.id===sid);
+  toggleCasePanel(false);
   store.history = s ? (s.messages||[]) : [];
   store.triageState = null;
   setTriagePending(!!(s && s.triagePending));   // 该会话还有挂起的追问 → 横幅恢复
   persist();
   render();
+  renderSessionList();
+  refreshCase(s);
 }
 
 function deleteSession(sid) {
+  caseViews.delete(sid);
   store.sessions = store.sessions.filter(x=>x.id!==sid);
   if (store.activeSid === sid) {
     store.activeSid=''; store.history=null; store.triageState=null;
@@ -460,6 +706,7 @@ function deleteSession(sid) {
   }
   persist();
   render();
+  renderSessionList();
 }
 
 function persist() {
@@ -467,8 +714,11 @@ function persist() {
     const s = store.sessions.find(x=>x.id===store.activeSid);
     if (s) { s.messages = store.history; s.updatedAt = new Date().toISOString(); }
   }
-  localStorage.setItem('rd_sessions', JSON.stringify(store.sessions));
-  localStorage.setItem('rd_active_sid', store.activeSid);
+  if (!credential) return;
+  const sessions=store.sessions.map(({id,createdAt,slotMode,caseId})=>({id,createdAt,slotMode,caseId}));
+  localStorage.setItem(preferenceKey(), JSON.stringify({sessions,activeSid:store.activeSid}));
+  const pending=Object.fromEntries(store.sessions.filter(s=>s.retryBody).map(s=>[s.id,s.retryBody]));
+  sessionStorage.setItem(preferenceKey()+'.pending',JSON.stringify(pending));
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -497,6 +747,7 @@ async function readSSE(resp, h) {
       try {
         const d = JSON.parse(line.slice(6));
         if (d.type==='token') h.onToken(d.content);
+        else if (d.type==='step') { if (h.onStep) h.onStep(d); }   // 节点完成事件：进度提示，默认忽略
         else if (d.type==='error') h.onError(d);
         else if (d.type==='done') h.onDone(d);
       } catch(e){}
@@ -504,12 +755,18 @@ async function readSSE(resp, h) {
   }
 }
 
+function errorText(data, fallback) {
+  if (typeof data.detail === 'string') return data.detail;
+  if (Array.isArray(data.detail)) return data.detail.map(issue=>issue.msg).join('；');
+  return data.message || fallback;
+}
+
 /* 非 200 响应（限流 429 / 业务码非 200 等）：取后端的用户可读文案 */
 async function errFromResp(resp) {
   let msg = '服务异常（'+resp.status+'）', code = 0;
   try {
     const j = await resp.json();
-    if (j && j.message) msg = j.message;
+    if (j) msg = errorText(j,msg);
     if (j && j.code) code = j.code;
   } catch(e){}
   return {msg, code};
@@ -550,79 +807,97 @@ function renderBusyNotice(placeholder, message, onRetry) {
   scrollDown();
 }
 
-async function send(msg, opts) {
-  opts = opts || {};
-  const retry = !!opts.retry;   // 重试：用户消息已在历史里，不重复入栈
+async function send(msg, retryBody) {
   const input = document.getElementById('userInput');
-  const text = msg || input.value.trim();
+  const text = retryBody?.message || msg || input.value.trim();
   if (!text) return;
   if (!store.activeSid) newSession();
-  input.value = '';
-
-  // Hide welcome
-  const welcome = document.getElementById('welcomeScreen');
-  if (welcome) welcome.style.display = 'none';
-
-  // Append user message
-  if (!store.history) store.history = [];
-  if (!retry) {
-    store.history.push({role:'user',content:text});
-    appendMessage('user', text);
+  const session = currentSession();
+  if (!ownsSession(session) || pendingRequests.has(session.id) || loadingCases.has(session.id) || adoptingCases.has(session.id)) return;
+  if (session.retryBody && !retryBody) return;
+  const view = caseViews.get(session.id);
+  const body = retryBody || {session_id:session.id, message:text, turn_id:uiID()};
+  if (!retryBody) {
+    if (session.slotMode) body.slot_mode = true;
+    if (session.caseId) body.case_id = session.caseId;
+    if (view?.pending?.question_id) body.question_id = view.pending.question_id;
+    session.messages.push({role:'user',content:text});
+    if (session.title === '新诊断') session.title = text.slice(0,30)+(text.length>30?'…':'');
   }
+  session.retryBody = body; // Save before POST so a reload can replay the same turn.
+  delete session.retryMessage;
+  const user = store.user_id;
+  const progress = {label:'',reply:'',bubble:null};
+  pendingRequests.set(session.id,progress);
+  input.value = '';
+  persist();
+  render();
+  renderSessionList();
   scrollDown();
-  setSending(true);
-
-  // Update session title
-  const s = store.sessions.find(x=>x.id===store.activeSid);
-  if (s && s.title==='新诊断') s.title = text.slice(0,30)+(text.length>30?'…':'');
-
-  // Streaming
-  const placeholder = appendMessage('assistant', '<div class="typing"><span></span><span></span><span></span></div>', true);
-  let full = '';
-  let busyMsg = null;   // 非 null = 被忙类业务错拒绝（可重试）
+  const visible = () => currentSession() === session && user === store.user_id;
+  let full = '', finished = false, fault = null;
+  const onDone = data => {
+    finished = true;
+    if (fault || !ownsSession(session)) return;
+    if (typeof data.triage_pending === 'boolean') session.triagePending = data.triage_pending;
+    receiveView(session, data.case_view, data.new_case === true);
+    if (data.metering && data.case_view?.case_id === session.caseId)
+      session.lastAttempt={caseId:session.caseId,trace:data.trace_id,metrics:data.metering};
+    if ((data.side_status || data.case_view?.side_status) === 'failed') session.retryMessage = full || '报告解读暂未完成，可重试原回合。';
+  };
   try {
-    const resp = await fetch(BASE+'/api/v1/chat/stream', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','X-User-Id':store.user_id},
-      body: JSON.stringify({session_id:store.activeSid,message:text})
-    });
+    let resp = await employeeFetch(BASE+'/api/v1/chat/stream',{method:'POST',headers:headersFor(user),body:JSON.stringify(body)});
+    // Older installations may expose only the synchronous chat route.
+    if ([404,405].includes(resp.status)) {
+      const error = await resp.clone().json().catch(()=>({}));
+      if (!error.code && (!error.detail || ['Not Found','Method Not Allowed'].includes(error.detail))) {
+        resp = await employeeFetch(BASE+'/api/v1/chat',{method:'POST',headers:headersFor(user),body:JSON.stringify(body)});
+      }
+    }
     if (!resp.ok) {
-      const {msg:m, code} = await errFromResp(resp);
-      if (isBusyCode(code)) busyMsg = m;
-      else { full = '⚠️ ' + m; updateBubble(placeholder, full); }
+      const error = await errFromResp(resp);
+      fault = {message:error.msg,code:error.code,status:resp.status};
+    } else if ((resp.headers.get('content-type') || '').includes('application/json')) {
+      const envelope = await resp.json();
+      if (typeof envelope.data?.reply !== 'string') fault = {message:envelope.message || '未收到聊天回复',code:envelope.code};
+      else { full = envelope.data.reply; onDone(envelope.data); }
     } else {
-      await readSSE(resp, {
-        onToken: c => { full += c; updateBubble(placeholder, full); scrollDown(); },
-        onError: d => {
-          if (isBusyCode(d.code)) busyMsg = d.message;
-          else { full = '⚠️ ' + d.message; updateBubble(placeholder, full); }
+      await readSSE(resp,{
+        onStep: data => {
+          if (!full && typeof data.label === 'string') {
+            progress.label = data.label;
+            if (visible()) showTurnProgress(progress);
+          }
         },
-        onDone: d => { if (d && typeof d.triage_pending !== 'undefined') setTriagePending(!!d.triage_pending); }
+        onToken: token => {
+          full += token;
+          progress.reply = full;
+          if (visible()) { showTurnProgress(progress); scrollDown(); }
+        },
+        onError: data => { fault = data; }, onDone,
       });
     }
-  } catch(e) {
-    full = '⚠️ 请求失败: ' + e.message;
-    updateBubble(placeholder, full);
-  }
-
-  // 忙被拒：提示不入会话历史（不是对话内容），给一键重试
-  if (busyMsg) {
-    renderBusyNotice(placeholder, busyMsg, () => {
-      placeholder.remove();
-      send(text, {retry:true});
-    });
+    if (!finished && !fault) session.retryMessage = '连接已中断，可继续原回合。';
+    if (fault) {
+      if (isBusyCode(fault.code) || fault.status === 429 || fault.status >= 500) session.retryMessage = fault.message;
+      else {
+        full = fault.message || '本回合未完成，请查看当前案件后再试。';
+        if (visible() && session.caseId) await refreshCase(session);
+      }
+    }
+  } catch {
+    session.retryMessage = '连接已中断，可继续原回合。';
+  } finally {
+    if (!ownsSession(session)) return;
+    if (!session.retryMessage) {
+      delete session.retryBody;
+      if (full) session.messages.push({role:'assistant',content:full});
+    }
+    pendingRequests.delete(session.id);
     persist();
+    if (visible()) { render(); scrollDown(); }
     renderSessionList();
-    setSending(false);
-    return;
   }
-
-  store.history.push({role:'assistant',content:full});
-  updateBubble(placeholder, full);
-  updateContextPanel(full);
-  persist();
-  renderSessionList();
-  setSending(false);
 }
 
 function quickStart(text) {
@@ -642,6 +917,16 @@ function appendMessage(role, content, isStreaming) {
     : `<div class="meta">🤖 诊断助手</div><div class="bubble">${isStreaming ? content : renderContent(content)}</div>`;
   msgs.appendChild(div);
   return div;
+}
+
+function showTurnProgress(progress) {
+  if (!progress.bubble?.isConnected) return;
+  if (progress.reply) {
+    updateBubble(progress.bubble,progress.reply);
+  } else if (progress.label) {
+    const label = progress.bubble.querySelector('.turn-step');
+    if (label) label.textContent = progress.label;
+  }
 }
 
 function updateBubble(el, content) {
@@ -727,57 +1012,413 @@ function handleAction(action) {
     render();
     return;
   }
-  const msg = action === 'create' ? '创建' : '结案';
-  store.history.push({role:'user',content:msg});
-  appendMessage('user', msg);
-  scrollDown();
-  sendActionReply(msg);
-}
-
-async function sendActionReply(msg) {
-  setSending(true);
-  const placeholder = appendMessage('assistant','<div class="typing"><span></span><span></span><span></span></div>',true);
-  let full='', busyMsg = null;
-  try {
-    const resp = await fetch(BASE+'/api/v1/chat/stream',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','X-User-Id':store.user_id},
-      body:JSON.stringify({session_id:store.activeSid,message:msg})
-    });
-    if (!resp.ok) {
-      const {msg:m, code} = await errFromResp(resp);
-      if (isBusyCode(code)) busyMsg = m;
-      else { full = '⚠️ ' + m; updateBubble(placeholder, full); }
-    } else {
-      await readSSE(resp, {
-        onToken: c => { full+=c; updateBubble(placeholder, full); scrollDown(); },
-        onError: d => {
-          if (isBusyCode(d.code)) busyMsg = d.message;
-          else { full = '⚠️ ' + d.message; updateBubble(placeholder, full); }
-        },
-        onDone: d => { if (d && typeof d.triage_pending !== 'undefined') setTriagePending(!!d.triage_pending); }
-      });
-    }
-  }catch(e){ full='⚠️ 请求失败: '+e.message; updateBubble(placeholder, full); }
-
-  if (busyMsg) {
-    renderBusyNotice(placeholder, busyMsg, () => {
-      placeholder.remove();
-      sendActionReply(msg);
-    });
-    setSending(false);
-    return;
-  }
-  store.history.push({role:'assistant',content:full||''});
-  updateBubble(placeholder,full||'');
-  updateContextPanel(full||'');
-  persist();
-  setSending(false);
+  send(action === 'create' ? '创建' : '结案');
 }
 
 /* ══════════════════════════════════════════════════════════════
    Context Panel
    ══════════════════════════════════════════════════════════════ */
+const SLOT_LABELS = {symptoms:'故障现象',recovery:'恢复方式',audio_during_blackout:'黑屏时的声音',onset_context:'发生条件',dtc_codes:'故障码'};
+const SLOT_STATUS = {missing:'待补充',known:'已确认',uncertain:'现场无法确认',conflict:'来源冲突'};
+const PHASE_LABELS = {waiting:'待回答',concluded:'已形成排查建议',exited:'已退出'};
+function toggleCasePanel(open) {
+  document.getElementById('contextPanel').classList.toggle('open',open);
+  document.getElementById('openCase').setAttribute('aria-expanded',String(open));
+}
+function casePath(id) { return BASE+'/api/v1/triage/cases/'+encodeURIComponent(id); }
+function receiveView(session, view, newCase=false) {
+  if (!ownsSession(session)) return false;
+  if (!view?.case_id || !Number.isInteger(view.revision)) return false;
+  if (session.caseId && view.case_id !== session.caseId) {
+    if (!newCase) return false;
+    caseViews.delete(session.id);
+    delete session.caseError; delete session.reportNotice; delete session.lastSource;
+  }
+  const previous = caseViews.get(session.id);
+  if (previous && previous.revision > view.revision) return false;
+  session.caseId = view.case_id;
+  session.triagePending = !!view.pending;
+  caseViews.set(session.id,view);
+  return true;
+}
+async function refreshCase(session) {
+  if (!session?.caseId || !ownsSession(session)) return;
+  const request = Symbol();
+  loadingCases.set(session.id,request);
+  if (currentSession() === session) render();
+  try {
+    const resp = await employeeFetch(casePath(session.caseId), {headers:{...headersFor(store.user_id),'X-Session-Id':session.id},cache:'no-store'});
+    const data = await resp.json();
+    if (loadingCases.get(session.id)!==request) return;
+    if (!resp.ok || !data.data?.case_id) {
+      if ([401,403,404].includes(resp.status)) caseViews.delete(session.id);
+      throw new Error(errorText(data,'暂时无法读取案件。'));
+    }
+    receiveView(session,data.data);
+    delete session.caseError;
+  } catch (error) {
+    if (loadingCases.get(session.id)===request) session.caseError = error.message;
+  } finally {
+    if (loadingCases.get(session.id)===request) {
+      loadingCases.delete(session.id);
+      persist();
+      if (currentSession() === session) render();
+    }
+  }
+}
+function composeCaseText(prefix) {
+  toggleCasePanel(false);
+  const input = document.getElementById('userInput');
+  if (!input.value.trim()) input.value=prefix;
+  input.focus();
+}
+function renderCase(session) {
+  const panel=document.getElementById('caseView');
+  const visible=!!session?.caseId;
+  panel.hidden=!visible;
+  document.getElementById('contextContent').hidden=visible;
+  document.getElementById('openCase').hidden=!visible;
+  panel.replaceChildren();
+  if (!visible) { toggleCasePanel(false); return; }
+  const view=caseViews.get(session.id);
+  const busy=pendingRequests.has(session.id) || loadingCases.has(session.id) || adoptingCases.has(session.id) || !!session.retryBody;
+  // Findings and model output are untrusted. Use DOM text nodes for every populated field.
+  function item(parent,tag,label,className='') {
+    const node=document.createElement(tag);
+    if (className) node.className=className;
+    node.textContent=label;
+    parent.append(node);
+    return node;
+  }
+  function section(title) {
+    const section=document.createElement('section');
+    panel.append(section);
+    item(section,'h3',title);
+    return section;
+  }
+  function action(parent,label,handler,disabled=busy) {
+    const btn=item(parent,'button',label);
+    btn.type='button';
+    btn.disabled=disabled;
+    btn.onclick=handler;
+  }
+  item(panel,'h2','分诊案件','cp-title');
+  if (session.caseError) {
+    item(panel,'p',session.caseError,'case-meta');
+    action(panel,'刷新案件',()=>refreshCase(session),loadingCases.has(session.id));
+  }
+  if (!view) {
+    if (!session.caseError) item(panel,'p','正在读取案件…','case-meta');
+    return;
+  }
+  item(panel,'p',(PHASE_LABELS[view.phase] || view.phase || '分诊中')+' · 版本 '+view.revision,'case-meta');
+  if (view.pending) {
+    const next=section('当前追问');
+    item(next,'p',view.pending.text);
+    const basis=view.pending.basis;
+    if (basis) item(next,'p','基于 '+basis.support+' 条可比工单（含 '+basis.synthetic_count+' 条合成样例），此项预计可减少 '+basis.gain_bits+' 比特的根因不确定性。','case-meta');
+    action(next,'补充回答',()=>composeCaseText(''));
+  }
+  const facts=section('现场记录');
+  const dl=item(facts,'dl','');
+  const observations=new Map((view.observations||[]).map(o=>[o.observation_id,o]));
+  for (const [id,slot] of Object.entries(view.slots||{})) {
+    item(dl,'dt',SLOT_LABELS[id] || id);
+    const values=[...(slot.values||[]),...(slot.denied_values||[]).map(v=>'已否认 '+v)].join('、');
+    const status=SLOT_STATUS[slot.status] || slot.status;
+    const dd=item(dl,'dd',values ? values+' · '+status : status);
+    for (const oid of slot.observation_ids||[]) {
+      const obs=observations.get(oid);
+      if (obs?.quote) item(dd,'p',(obs.source_type==='recording'?'录像记录':'现场描述')+' · '+obs.quote,'case-meta');
+    }
+  }
+  const amendments=(view.observations || []).filter(o=>o.supersedes?.length);
+  if (amendments.length) {
+    const audit=item(facts,'details','');
+    item(audit,'summary','查看更正记录');
+    for (const observation of amendments) {
+      const before=observation.supersedes.map(id=>observations.get(id)?.quote).filter(Boolean);
+      item(audit,'p',(SLOT_LABELS[observation.slot_id] || observation.slot_id)+'：'+before.join('、')+' → '+observation.quote);
+    }
+  }
+  if (view.phase!=='exited') action(facts,'更正现场记录',()=>composeCaseText('更正，'));
+  if (view.issue_history && globalThis.renderIssueHistory) {
+    const history=section('相似工单 · '+view.issue_history.items.length+' 条');
+    globalThis.renderIssueHistory(history,view.issue_history,true);
+  }
+  const findings=section('报告发现');
+  const window=view.incident_window;
+  if (window) item(findings,'p',window.trial_id+' · '+new Date(window.start).toLocaleString()+' 至 '+new Date(window.end).toLocaleString(),'case-meta');
+  const alignmentLabels={in_window:'故障窗内',outside_window:'故障窗外',other_trial:'其他试验',missing_time:'原文缺少有效时刻',missing_date:'需核对原文日期',unverified:'待核对时钟'};
+  if (!view.findings?.length) item(findings,'p','尚无可采纳的报告发现。','case-meta');
+  for (const finding of view.findings||[]) {
+    const detail=item(findings,'details','');
+    const range=finding.line_start===finding.line_end?'L'+finding.line_start:'L'+finding.line_start+'–L'+finding.line_end;
+    item(detail,'summary',(finding.source_ref || '报告 '+finding.report_id)+' · '+range+' · '+(alignmentLabels[finding.alignment] || '待核对时钟')+(finding.adopted?' · 已采纳':''));
+    item(detail,'blockquote',finding.quote);
+    if (finding.event_at) item(detail,'p','校正后 '+new Date(finding.event_at).toLocaleString(),'case-meta');
+    if (!finding.adopted && view.phase!=='exited') action(detail,'采纳这条发现',()=>adoptFinding(session,view,finding),busy || finding.alignment!=='in_window');
+  }
+  if (session.reportNotice) item(findings,'p',session.reportNotice,'case-meta');
+  if (view.phase!=='exited') {
+    const controls=item(findings,'div','','case-actions');
+    action(controls,'登记原文',()=>openReportDialog(session),pendingRequests.has(session.id) || loadingCases.has(session.id) || adoptingCases.has(session.id));
+    for (const report of view.reports || [])
+      action(controls,'核对 '+report.source_ref+' · '+report.source_version.slice(0,8),()=>openTimingDialog(session,view,report),pendingRequests.has(session.id) || loadingCases.has(session.id) || adoptingCases.has(session.id));
+    const sources=(view.reports || []).map(r=>r.source_ref).filter(Boolean);
+    const available=[...new Set(sources.length ? sources : [session.lastSource || ''])];
+    for (const ref of available) action(controls,ref ? '解读 '+ref : '解读报告',()=>composeCaseText('请解读报告 '+ref));
+  }
+  if (view.suggestion) item(section('排查建议'),'p',view.suggestion);
+  if (view.phase!=='exited' || view.drafts?.length) {
+    const drafts=section('问题单草稿');
+    for (const draft of view.drafts || []) {
+      const entry=item(drafts,'details','');
+      item(entry,'summary',draft.title || '草稿 '+draft.draft_id);
+      if (draft.description) item(entry,'p',draft.description);
+      item(entry,'p','来源版本 '+draft.source_revision+' · '+({pending:'待确认',submitted:draft.issue_no?.trim()?'已提交':'待核对回执',expired:'已过期'}[draft.status] || draft.status),'case-meta');
+      if (draft.status==='pending' && !document.getElementById('openHandoffs').hidden)
+        action(entry,'交给工程师复测',()=>openDraftShare(session,view,draft));
+      if (draft.issue_no) item(entry,'p','问题单号 '+draft.issue_no);
+    }
+    if (view.phase!=='exited') action(drafts,'生成待核对草稿',()=>{ toggleCasePanel(false); send('生成问题单草稿'); });
+  }
+  if (session.lastAttempt?.caseId===view.case_id) {
+    const receipt=session.lastAttempt, metrics=receipt.metrics;
+    const detail=item(section('最近一次回合请求'),'details','');
+    item(detail,'summary','模型 '+metrics.model_calls+' 次 · 工具 '+metrics.tool_calls+' 次 · '+metrics.latency_ms+' ms');
+    item(detail,'p','输入 '+(metrics.input_tokens ?? '未上报')+' / 输出 '+(metrics.output_tokens ?? '未上报')+' token','case-meta');
+    if (metrics.receipt_reused) item(detail,'p','已读取该回合的已有回执。','case-meta');
+    const phaseNames={planning:'规划',main:'主流程',side:'旁路',review:'复核'};
+    for (const op of metrics.operations || []) {
+      item(detail,'p',(phaseNames[op.phase] || op.phase || '执行')+' · '+(op.name || (op.kind==='model'?'模型':'工具'))+' · '+op.status+' · '+op.latency_ms+' ms','case-meta');
+    }
+    item(detail,'p','查询编号 '+receipt.trace,'case-meta');
+  }
+}
+const handoffDialog = document.getElementById('handoffDialog');
+const handoffContent = document.getElementById('handoffContent');
+const handoffNotice = document.getElementById('handoffNotice');
+let handoffPage = 0;
+function beginHandoffPage(title) {
+  handoffPage++;
+  handoffContent.replaceChildren();
+  handoffNotice.textContent='';
+  document.getElementById('handoffTitle').textContent=title;
+  if (!handoffDialog.open) handoffDialog.showModal();
+  const page=handoffPage, generation=accountGeneration;
+  return () => handoffDialog.open && page===handoffPage && generation===accountGeneration;
+}
+function handoffText(parent,tag,text,className='') {
+  const node=document.createElement(tag);
+  node.textContent=text;
+  node.className=className;
+  parent.append(node);
+  return node;
+}
+function handoffButton(parent,text,run,primary=false) {
+  const btn=handoffText(parent,'button',text,'action-btn '+(primary?'primary':'secondary'));
+  btn.type='button';
+  btn.onclick=run;
+  return btn;
+}
+async function handoffRequest(path,body,session) {
+  const headers=headersFor(store.user_id);
+  if (session) headers['X-Session-Id']=session.id;
+  const resp=await employeeFetch(BASE+'/api/v1/triage/'+path, {
+    method:body?'POST':'GET', headers, body:body && JSON.stringify(body), cache:'no-store'
+  });
+  const data=await resp.json();
+  if (!resp.ok) throw new Error(errorText(data,'交接请求失败，请重试。'));
+  return data.data;
+}
+async function openDraftShare(session,view,draft) {
+  const visible=beginHandoffPage('交接草稿');
+  handoffText(handoffContent,'p',draft.title+' · 案件版本 '+draft.source_revision);
+  handoffText(handoffContent,'p','接收人可查看这份草稿，并接手复测或退回补证。','case-meta');
+  handoffNotice.textContent='正在读取同业务线工程师…';
+  try {
+    const users=await handoffRequest('handoffs/recipients');
+    if (!visible() || !ownsSession(session)) return;
+    if (!users.length) { handoffNotice.textContent='当前业务线没有可接收的其他工程师。'; return; }
+    handoffNotice.textContent='';
+    const label=handoffText(handoffContent,'label','接收工程师');
+    const select=handoffText(label,'select','');
+    select.add(new Option('请选择工程师',''));
+    for (const user of users) select.add(new Option(user.name+'（'+user.recipient_id+'）',String(user.recipient_id)));
+    const submit=handoffButton(handoffContent,'发送此版草稿',async()=>{
+      const user=users.find(u=>String(u.recipient_id)===select.value);
+      if (!user || !ownsSession(session)) return;
+      submit.disabled=true; select.disabled=true;
+      try {
+        const receipt=await handoffRequest('cases/'+encodeURIComponent(view.case_id)+'/drafts/'+draft.draft_id+'/handoff',{
+          source_revision:draft.source_revision,recipient_id:user.recipient_id,recipient_version:user.recipient_version
+        },session);
+        if (!visible()) return;
+        await chooseHandoffFolder('outbox',receipt.handoff_id);
+      } catch (err) {
+        if (visible()) { handoffNotice.textContent=err.message; submit.disabled=false; select.disabled=false; }
+      }
+    },true);
+    submit.disabled=true;
+    select.onchange=()=>{submit.disabled=!select.value;};
+  } catch (err) { if (visible()) handoffNotice.textContent=err.message; }
+}
+async function chooseHandoffFolder(folder='inbox',justShared=null) {
+  const inbox=folder==='inbox';
+  const visible=beginHandoffPage(inbox?'收到的复测草稿':'发出的复测草稿');
+  const nav=handoffText(handoffContent,'div','','case-actions');
+  handoffButton(nav,'收到的',()=>chooseHandoffFolder('inbox'),inbox);
+  handoffButton(nav,'发出的',()=>chooseHandoffFolder('outbox'),!inbox);
+  handoffNotice.textContent='正在读取交接记录…';
+  try {
+    const rows=await handoffRequest('handoffs?folder='+folder);
+    if (!visible()) return;
+    handoffNotice.textContent=rows.length?(justShared?'已交接，可在“发出的”查看处理结果。':''):'暂无交接记录。';
+    for (const row of rows) {
+      const entry=handoffText(handoffContent,'details','');
+      if (justShared===row.handoff_id) entry.open=true;
+      const status={pending:'待接手',accepted:'已接手复测',returned:'已退回补证'}[row.status];
+      handoffText(entry,'summary',row.draft.title+' · '+status);
+      handoffText(entry,'p','草稿 '+row.draft_id+' · 案件版本 '+row.source_revision+' · '+(inbox?'来自 '+row.sender:'发给 '+row.recipient),'case-meta');
+      handoffText(entry,'p',row.draft.description,'handoff-copy');
+      if (row.reason) handoffText(entry,'p','退回原因：'+row.reason);
+      if (inbox && row.status==='pending') {
+        const label=handoffText(entry,'label','退回原因（退回时必填）');
+        const reason=handoffText(label,'textarea','');
+        reason.maxLength=1000;
+        const actions=handoffText(entry,'div','','case-actions');
+        async function decide(status) {
+          const note=reason.value.trim();
+          if (status==='returned' && !note) { reason.focus(); handoffNotice.textContent='请填写退回原因。'; return; }
+          for (const btn of actions.children) btn.disabled=true;
+          try {
+            await handoffRequest('handoffs/'+row.handoff_id+'/decision',{
+              source_revision:row.source_revision,status,reason:status==='returned'?note:null
+            });
+            if (visible()) await chooseHandoffFolder('inbox');
+          } catch (err) {
+            if (visible()) {
+              handoffNotice.textContent=err.message;
+              for (const btn of actions.children) btn.disabled=false;
+            }
+          }
+        }
+        handoffButton(actions,'接手复测',()=>decide('accepted'),true);
+        handoffButton(actions,'退回补证',()=>decide('returned'));
+      }
+    }
+  } catch (err) { if (visible()) handoffNotice.textContent=err.message; }
+}
+handoffDialog.addEventListener('close',()=>{
+  if (!handoffDialog.open) { handoffContent.replaceChildren(); handoffNotice.textContent=''; }
+});
+
+function openReportDialog(session) {
+  const dialog=document.getElementById('reportDialog');
+  const form=document.getElementById('reportForm');
+  const submit=form.querySelector('button[type=submit]');
+  const notice=document.getElementById('reportNotice');
+  form.reset();
+  notice.textContent='';
+  submit.disabled=false;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if (submit.disabled || currentSession()!==session || !ownsSession(session)) return;
+    const source=document.getElementById('reportRef').value.trim();
+    const original=document.getElementById('reportBody').value;
+    if (!source || !original.trim()) { notice.textContent='请填写报告编号及原文。'; return; }
+    submit.disabled=true;
+    notice.textContent='正在保存原文…';
+    try {
+      const resp=await employeeFetch(casePath(session.caseId)+'/reports',{
+        method:'POST',headers:{...headersFor(store.user_id),'X-Session-Id':session.id},
+        body:JSON.stringify({source_ref:source,report_type:'日志',report_text:original}),
+      });
+      const result=await resp.json();
+      if (!ownsSession(session)) return;
+      if (!resp.ok) throw new Error(errorText(result,'保存失败，请核对报告编号与原文。'));
+      session.lastSource=source;
+      session.reportNotice='已登记 '+source+'，可按报告编号解读。';
+      if (!receiveView(session,result.data?.case_view || result.data) && ownsSession(session)) await refreshCase(session);
+      dialog.close();
+      persist();
+      if (currentSession()===session) render();
+    } catch (error) {if (ownsSession(session)) notice.textContent=error.message;}
+    finally {if (ownsSession(session)) submit.disabled=false;}
+  };
+  dialog.showModal();
+}
+function openTimingDialog(session,view,report) {
+  const dialog=document.getElementById('timingDialog'), form=document.getElementById('timingForm');
+  const fields=form.elements, notice=document.getElementById('timingNotice'), submit=form.querySelector('[type=submit]');
+  const clock=report.source_clock || {}, incident=view.incident_window || {};
+  function localTime(value) {
+    if (!value) return '';
+    const date=new Date(value);
+    return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,-1);
+  }
+  form.reset(); submit.disabled=false; notice.textContent='';
+  document.getElementById('timingSource').textContent=report.source_ref+' · 原文版本 '+report.source_version.slice(0,8);
+  fields.trial.value=incident.trial_id || ''; fields.start.value=localTime(incident.start);
+  fields.end.value=localTime(incident.end); fields.sourceTrial.value=clock.trial_id || '';
+  fields.logDate.value=clock.log_date || ''; fields.correction.value=clock.correction_seconds ?? '';
+  if (clock.utc_offset_minutes!=null) {
+    const mins=Math.abs(clock.utc_offset_minutes);
+    fields.zone.value=(clock.utc_offset_minutes<0?'-':'+')+String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
+  }
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if (submit.disabled || !ownsSession(session) || currentSession()!==session) return;
+    const zone=fields.zone.value.trim();
+    const offset=(Number(zone.slice(1,3))*60+Number(zone.slice(4)))*(zone[0]==='-'?-1:1);
+    const start=new Date(fields.start.value), end=new Date(fields.end.value);
+    if (start>end || Math.abs(offset)>840) { notice.textContent='请核对起止时间和 UTC 偏移。'; return; }
+    const body={incident:{trial_id:fields.trial.value.trim(),start:start.toISOString(),end:end.toISOString()},
+      clock:{trial_id:fields.sourceTrial.value.trim(),log_date:fields.logDate.value || null,
+             utc_offset_minutes:offset,correction_seconds:fields.correction.value===''?null:Number(fields.correction.value)},
+      expected_timing_key:report.timing_key};
+    submit.disabled=true;
+    try {
+      const resp=await employeeFetch(casePath(view.case_id)+'/reports/'+report.report_id+'/timing',{
+        method:'PUT',headers:{...headersFor(store.user_id),'X-Session-Id':session.id},body:JSON.stringify(body)});
+      const result=await resp.json();
+      if (!ownsSession(session)) return;
+      if (!resp.ok) {
+        if (resp.status===409) await refreshCase(session);
+        throw new Error(errorText(result,'保存失败，请重新打开并核对时间基准。'));
+      }
+      receiveView(session,result.data); dialog.close();
+      if (currentSession()===session) render();
+    } catch(error) { if (ownsSession(session)) notice.textContent=error.message; }
+    finally { if (ownsSession(session)) submit.disabled=false; }
+  };
+  dialog.showModal();
+}
+async function adoptFinding(session,view,finding) {
+  if (currentSession()!==session || adoptingCases.has(session.id)) return;
+  adoptingCases.add(session.id);
+  delete session.caseError;
+  render();
+  try {
+    const url=casePath(view.case_id)+'/findings/'+encodeURIComponent(finding.finding_id)+'/adopt';
+    const resp=await employeeFetch(url,{method:'POST',headers:{...headersFor(store.user_id),'X-Session-Id':session.id},
+      body:JSON.stringify({report_id:finding.report_id,expected_revision:view.revision,timing_key:finding.timing_key})});
+    const data=await resp.json();
+    if (!resp.ok) {
+      if (resp.status===409 && ownsSession(session)) await refreshCase(session);
+      throw new Error(errorText(data,'采纳未完成，请刷新案件。'));
+    }
+    if (!receiveView(session,data.data?.case_view || data.data) && ownsSession(session)) await refreshCase(session);
+  } catch (error) { session.caseError=error.message; }
+  finally {
+    if (!ownsSession(session)) return;
+    adoptingCases.delete(session.id);
+    persist();
+    if (currentSession()===session) render();
+  }
+}
+
 function updateContextPanel(text) {
   const el = document.getElementById('contextContent');
   if (!text) return;
@@ -835,7 +1476,11 @@ function updateContextPanel(text) {
 function renderSessionList() {
   const el = document.getElementById('sessionList');
   const q = (document.getElementById('sessionSearch')?.value||'').toLowerCase();
-  let filtered = store.sessions;
+  let filtered = store.sessions.filter(ownsSession);
+  const mobile = document.getElementById('mobileSessions');
+  mobile.replaceChildren(...filtered.map(s=>new Option(s.title,s.id)));
+  mobile.value=store.activeSid;
+  mobile.hidden=!filtered.length;
   if (q) filtered = filtered.filter(s=>s.title.toLowerCase().includes(q));
 
   // Group by date
@@ -859,18 +1504,26 @@ function renderSessionList() {
       const lastMsg = s.messages && s.messages.length ? s.messages[s.messages.length-1] : null;
       const dotClass = lastMsg && lastMsg.role==='assistant' && lastMsg.content.includes('置信度') ? 'done' :
                        lastMsg ? 'progress' : 'open';
-      html += `<div class="session-item${isActive?' active':''}" onclick="switchSession('${s.id}')">
+      html += `<div class="session-item${isActive?' active':''}" data-session-index="${store.sessions.indexOf(s)}">
         <div class="si-dot ${dotClass}"></div>
         <div class="si-info">
           <div class="si-title">${s.triagePending ? '🩺 ' : ''}${esc(s.title)}</div>
           <div class="si-meta">${timeAgo(s.createdAt)} · ${s.messages?.length||0} 条消息${s.triagePending ? ' · 诊断挂起中' : ''}</div>
         </div>
-        <button class="icon-btn" style="font-size:12px;opacity:0" onclick="event.stopPropagation();deleteSession('${s.id}')" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0'">🗑</button>
+        <button class="icon-btn" style="font-size:12px;opacity:0" data-delete-session aria-label="删除会话" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0'">🗑</button>
       </div>`;
     }
   }
   if (!html) html = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">暂无会话<br>点击「+ 新建诊断」开始</div>';
   el.innerHTML = html;
+  el.onclick = event => {
+    const row = event.target.closest('[data-session-index]');
+    if (!row) return;
+    const session = store.sessions[Number(row.dataset.sessionIndex)];
+    if (!ownsSession(session)) return;
+    if (event.target.closest('[data-delete-session]')) deleteSession(session.id);
+    else switchSession(session.id);
+  };
 }
 
 function timeAgo(iso) {
@@ -890,9 +1543,16 @@ function render() {
   const msgs = document.getElementById('messages');
   const welcome = document.getElementById('welcomeScreen');
   msgs.innerHTML = '';
+  const session = currentSession();
+  renderCase(session);
+  setSending(!!session && (pendingRequests.has(session.id) || !!session.retryBody || loadingCases.has(session.id) || adoptingCases.has(session.id)));
+  setTriagePending(!!session?.triagePending);
 
   if (!store.history || !store.history.length) {
-    if (welcome) welcome.style.display = '';
+    if (welcome) welcome.style.display = session?.caseId ? 'none' : '';
+    const view=caseViews.get(session?.id);
+    const restored=view?.pending?.text || view?.suggestion;
+    if (restored) appendMessage('assistant',restored);
     document.getElementById('contextContent').innerHTML =
       `<div class="cp-title">📊 诊断上下文</div>
        <div class="cp-card" style="text-align:center;padding:40px 12px;">
@@ -907,7 +1567,21 @@ function render() {
     appendMessage(m.role, m.content);
   }
   const lastAssistant = [...store.history].reverse().find(m=>m.role==='assistant');
+  document.getElementById('contextContent').replaceChildren();
   if (lastAssistant) updateContextPanel(lastAssistant.content);
+  const progress = pendingRequests.get(session?.id);
+  if (progress) {
+    progress.bubble = appendMessage('assistant','<span class="typing"><span></span><span></span><span></span></span> <span class="turn-step case-meta" role="status"></span>',true);
+    showTurnProgress(progress);
+  }
+  if (session?.retryBody && !pendingRequests.has(session.id)) {
+    const retry = appendMessage('assistant','');
+    renderBusyNotice(retry, session.retryMessage || '上一回合尚未收到完成回执。', () => send(null,session.retryBody));
+    const dismiss=document.createElement('button');
+    dismiss.className='action-btn secondary'; dismiss.textContent='结束重试';
+    dismiss.onclick=()=>{ delete session.retryBody; delete session.retryMessage; persist(); render(); };
+    retry.querySelector('.busy-notice').append(dismiss);
+  }
   setTimeout(scrollDown, 50);
 }
 
@@ -931,13 +1605,9 @@ function toggleTheme() {
   localStorage.setItem('rd_theme',store.theme);
 }
 
-function onRoleChange() {
-  store.role = document.getElementById('roleSelect').value;
-  localStorage.setItem('rd_role',store.role);
-  store.user_id = ROLE_USER[store.role] || '1';
-}
-
-init();
 </script>
+<script src="/static/issue_reviews.js"></script>
+<script src="/static/issue_history.js"></script>
+<script>init();</script>
 </body>
 </html>

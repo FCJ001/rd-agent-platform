@@ -43,7 +43,7 @@ class FeedbackResult(BaseModel):
     record_id: int | None = None
 
 
-async def _resolve_target_id(db, table: str, req: FeedbackRequest, user_id: int) -> int | None:
+async def _resolve_target_id(db, table: str, req: FeedbackRequest, user: UserContext) -> int | None:
     """定位要回写的唯一一行。返回 None = 无匹配（他人会话 / 存量 NULL 行）。
 
     ★ 必须带 user_id：这是「谁创建的记录谁才能反馈」的落点。
@@ -51,18 +51,18 @@ async def _resolve_target_id(db, table: str, req: FeedbackRequest, user_id: int)
     """
     from sqlalchemy import text as sa_text
 
+    params = {"session_id": req.session_id, "user_id": int(user.user_id), "version": user.access_version}
     if req.record_id is not None:
         sql = (
             f"SELECT id FROM {table} WHERE id = :record_id "
-            "AND session_id = :session_id AND user_id = :user_id"
+            "AND session_id = :session_id AND user_id = :user_id AND access_version = :version"
         )
-        params = {"record_id": req.record_id, "session_id": req.session_id, "user_id": user_id}
+        params["record_id"] = req.record_id
     else:
         sql = (
-            f"SELECT id FROM {table} WHERE session_id = :session_id AND user_id = :user_id "
+            f"SELECT id FROM {table} WHERE session_id = :session_id AND user_id = :user_id AND access_version = :version "
             "ORDER BY id DESC LIMIT 1"
         )
-        params = {"session_id": req.session_id, "user_id": user_id}
     row = (await db.execute(sa_text(sql), params)).fetchone()
     return int(row[0]) if row else None
 
@@ -73,7 +73,7 @@ async def _update_owned_row(table: str, req: FeedbackRequest, user: UserContext)
     from src.infra.db import AsyncSessionLocal
 
     async with AsyncSessionLocal() as db:
-        target_id = await _resolve_target_id(db, table, req, int(user.user_id))
+        target_id = await _resolve_target_id(db, table, req, user)
         if target_id is None:
             logger.warning(
                 f"[FEEDBACK] 无匹配行 table={table} user={user.user_id} session={req.session_id} "

@@ -322,6 +322,7 @@ async def test_chat_agent_switch_selects_orchestrator(monkeypatch):
     monkeypatch.setattr(chat_mod, "get_supervisor_agent", fake_sup)
 
     monkeypatch.setattr(chat_mod.settings, "SUBGRAPH_TRIAGE_ENABLED", True)
+    monkeypatch.setattr(chat_mod.settings, "SUBGRAPH_TRIAGE_ROLLOUT_PERCENT", 100)
     await chat_mod._get_chat_agent()
     assert calls == {"orch": 1, "sup": 0}
 

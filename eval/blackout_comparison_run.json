@@ -1,0 +1,1918 @@
+{
+  "started_utc": "2026-12-04T09:34:05.463516+00:00",
+  "model": "qwen-flash",
+  "temperature": 0,
+  "max_tokens": 650,
+  "fixture": "27b95d0d7b9b465a1e24296fb8ac559d944205eeea1269b0393308d312a81519",
+  "calls": [
+    {
+      "request": "94fdccc1e1e6cff08b8e584caaa5d92b4279126f3784233b2e112f951bfb8949",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后重启恢复，需确认是否为偶发故障或存在持续隐患。\",\"question\":\"请描述黑屏发生时的工况（如车辆状态、操作行为）？\",\"answer\":\"请提供黑屏发生时的具体工况，例如车辆是否在行驶、是否有特定操作触发等，以便判断是偶发还是系统性问题。\",\"hearing\":\"待补证\",\"asked_about\":[\"onset_context\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 354,
+        "output_tokens": 99,
+        "total_tokens": 453,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "d1a4e4f7641deacf21143b10cc1e7ad98505ce847b97e10c787668338a7aa3f8",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后音乐持续播放，表明音频输出未中断，可能为显示链路异常而非主机整体故障。需进一步确认黑屏时是否伴随其他系统异常或诊断码。\",\"question\":\"黑屏发生时是否有任何仪表盘提示或DTC（故障码）记录？\",\"answer\":\"根据现场听感，黑屏期间音乐仍在播放，说明音频系统正常工作，问题可能局限于显示部分。建议检查是否存在相关DTC以判断是否为硬件或软件异常。\",\"hearing\":\"声音连续\",\"asked_about\":[\"audio_during_blackout\",\"onset_context\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 442,
+        "output_tokens": 132,
+        "total_tokens": 574,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "fae75231c1d5d6fcc91984874dee3b69054104e938d35f3f7786a66c52950736",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后重启恢复，需确认是否为偶发故障或存在重复触发。关注黑屏期间是否有声音输出、系统日志及诊断码记录。\",\"question\":\"黑屏发生时，中控是否有声音输出？请描述声音状态（如持续、中断、无声音）\",\"answer\":\"请确认黑屏期间音频是否正常播放，是否存在声音同步中断或无声情况。\",\"hearing\":\"声音同步中断|待补证\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 269,
+        "output_tokens": 113,
+        "total_tokens": 382,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "f365d6a980257fc286b28d0d5bd9f8f62c49880460e8c80e207d999c3cfd7c46",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后重启恢复，需确认是否为偶发故障或存在重复触发。关注黑屏期间是否有声音输出、系统日志及诊断码记录。\",\"question\":\"黑屏发生时，中控是否有声音输出？请描述声音状态（如持续、中断、无声音）\",\"answer\":\"请确认黑屏期间音频是否正常播放，是否存在声音同步中断或无声情况。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 475,
+        "output_tokens": 109,
+        "total_tokens": 584,
+        "input_token_details": {
+          "cache_read": 256
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "6c961c2112a6c22079259c22d6f24fb12524ccb2cb711e4126c1fe0f912f9ab8",
+      "response": "{\"action\":\"finish\",\"note\":\"黑屏期间音频持续播放，表明显示链路异常可能性大，主机系统可能仍在运行。需进一步确认是否为偶发故障，关注重复触发情况及系统日志、DTC记录。\",\"question\":\"请确认该故障是否在后续测试中再次出现？若出现，请提供具体发生时长、频率及当前软件版本信息。\",\"answer\":\"黑屏期间音乐持续播放，说明音频输出正常，故障可能局限于显示链路。建议排查显示驱动、背光或HMI渲染模块，同时记录系统日志与DTC以验证是否偶发或存在潜在硬件/软件缺陷。\",\"hearing\":\"声音连续\",\"asked_about\":[\"audio_during_blackout\",\"symptoms\",\"other\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 365,
+        "output_tokens": 159,
+        "total_tokens": 524,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "17c9e12759c8975a27540d5ecb1b6f779e0cbd53e36c4ffbbc225df952d1bd26",
+      "response": "{\"proposals\":[{\"slot_id\":\"onset_context\",\"action\":\"assert\",\"values\":[\"台架\"],\"quote\":\"台架这轮中控突然黑屏\"},{\"slot_id\":\"recovery\",\"action\":\"assert\",\"values\":[\"重启恢复\"],\"quote\":\"重启后恢复\"},{\"slot_id\":\"symptoms\",\"action\":\"assert\",\"values\":[\"中控屏黑屏\"],\"quote\":\"台架这轮中控突然黑屏\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 257,
+        "output_tokens": 85,
+        "total_tokens": 342,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "0d69338f8cabb609a276412e93cab16dd3351281b2b996df1ae9791ca446a228",
+      "response": "{\"proposals\":[{\"slot_id\":\"audio_during_blackout\",\"action\":\"assert\",\"values\":[\"声音连续\"],\"quote\":\"我当时亲耳听到音乐一直在放。\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 251,
+        "output_tokens": 35,
+        "total_tokens": 286,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "3cc652642c68ad43bae36ad46751ba5e2ef55682b731caa50019d5f39db3ec42",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏伴随音频中断，重启后恢复，故障具有瞬时性且与音频同步。需确认是否为偶发异常或存在重复发生模式。\",\"question\":\"请描述该现象发生的频率（如：偶尔、每日多次）以及最近一次发生时的车辆行驶状态（如：高速行驶、急加速等）？\",\"answer\":\"中控黑屏并伴随音乐中断，重启后恢复正常。建议关注故障重现频率及发生时的驾驶工况。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"symptoms\",\"onset_context\",\"other\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 270,
+        "output_tokens": 129,
+        "total_tokens": 399,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "bea781f78b0007d0cf50de5e7ddaba618741e9183384d65d250de74ed3d5cb7b",
+      "response": "{\"proposals\": [\n  {\n    \"slot_id\": \"symptoms\",\n    \"action\": \"assert\",\n    \"values\": [\n      \"中控屏黑屏\"\n    ],\n    \"quote\": \"行驶中遇到中控黑屏。\"\n  },\n  {\n    \"slot_id\": \"audio_during_blackout\",\n    \"action\": \"assert\",\n    \"values\": [\n      \"声音连续\"\n    ],\n    \"quote\": \"我当时亲耳听到音乐断了，重启后恢复。\"\n  },\n  {\n    \"slot_id\": \"recovery\",\n    \"action\": \"assert\",\n    \"values\": [\n      \"重启恢复\"\n    ],\n    \"quote\": \"我当时亲耳听到音乐断了，重启后恢复。\"\n  }\n]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 258,
+        "output_tokens": 159,
+        "total_tokens": 417,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "7a3aaa2d8213efa39aea5dc52adb388a613426a767da426f507b44cc49c0c0bc",
+      "response": "{\n  \"action\": \"finish\",\n  \"note\": \"中控黑屏，伴随音乐中断，重启后恢复。故障发生于行驶中，声音同步中断，属偶发性异常。\",\n  \"question\": \"请确认该现象是否在特定条件下重复出现，例如高温、使用导航或连接外部设备时？\",\n  \"answer\": \"中控黑屏并伴随音乐中断，重启后恢复正常。故障发生在行驶过程中，声音已中断，初步判断为显示链路或主机异常。\",\n  \"hearing\": \"声音同步中断\",\n  \"asked_about\": [\n    \"symptoms\",\n    \"audio_during_blackout\",\n    \"recovery\"\n  ]\n}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 355,
+        "output_tokens": 145,
+        "total_tokens": 500,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "8bd18f0e6800bdcb8fe3acfcc6ec3eb7ca114ec95b821c695d39cf31eaac4256",
+      "response": "{\"proposals\": [{\"slot_id\": \"symptoms\", \"action\": \"assert\", \"values\": [\"中控屏黑屏\"], \"quote\": \"冷车启动时中控黑屏\"}, {\"slot_id\": \"recovery\", \"action\": \"assert\", \"values\": [\"自行恢复\"], \"quote\": \"稍后自行恢复了。\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 258,
+        "output_tokens": 75,
+        "total_tokens": 333,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "b8f5c3ff00fa0a7655380bb4559caeefc39210d513a371014c75dadca3884f42",
+      "response": "{\"answer\":\"\",\"side\":\"\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 114,
+        "output_tokens": 6,
+        "total_tokens": 120,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "411da50f8b9eaa33cc05e17598fb6198691a83d1504f9cbc745d8f3586322747",
+      "response": "{\"proposals\": [{\"slot_id\": \"audio_during_blackout\", \"action\": \"assert\", \"values\": [\"声音连续\"], \"quote\": \"我复核了现场录音，音乐还在播。\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 254,
+        "output_tokens": 46,
+        "total_tokens": 300,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "bd13011563d5c6d1336e468f54db750fbc433fe35bddc9ac6eb56b824189610b",
+      "response": "{\"action\":\"finish\",\"note\":\"冷车启动时中控黑屏，稍后自行恢复，属偶发性黑屏故障。需确认是否每次冷车均复现、有无伴随声音异常或诊断码记录。\",\"question\":\"请确认该现象是否每次冷车启动都会出现？是否有伴随声音输出异常或仪表盘提示？\",\"answer\":\"冷车启动时中控黑屏，稍后自行恢复，建议排查显示链路与主机供电稳定性，关注是否在特定温度或软件版本下频繁发生。\",\"hearing\":\"待补证\",\"asked_about\":[\"symptoms\",\"onset_context\",\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 355,
+        "output_tokens": 138,
+        "total_tokens": 493,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "a50f3818a3b601305c71775f08b1a85716c60ab39194a056b9928a4d10a963f4",
+      "response": "{\"action\":\"read_report\",\"source_ref\":\"LOG-17\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 482,
+        "output_tokens": 14,
+        "total_tokens": 496,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "f8e8dadf4ea04aaacf84b78c972b0e7cf8d14d9ad26e9f5002eb47791ca962d9",
+      "response": "{\"action\":\"finish\",\"note\":\"显示服务在09:41:13重连，黑屏期间媒体进程心跳正常，说明音频未中断。故障为短暂显示链路中断，非主机整体异常。\",\"question\":\"请确认该现象是否每次冷车启动都会出现？是否有伴随声音输出异常或仪表盘提示？\",\"answer\":\"根据LOG-17，显示服务在09:41:13重连，黑屏期间媒体进程心跳仍在，表明音频输出未中断。故障为短暂显示链路中断，非主机整体异常。建议关注冷启动时显示服务初始化延迟或通信超时问题。\",\"hearing\":\"声音连续\",\"asked_about\":[\"symptoms\",\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 844,
+        "output_tokens": 157,
+        "total_tokens": 1001,
+        "input_token_details": {
+          "cache_read": 384
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "f4b959c02b684072c2a7f36c6525403fee502637880017373af62d1f2d7a4071",
+      "response": "{\"action\":\"finish\",\"note\":\"显示服务在09:41:13重连，黑屏期间媒体进程心跳正常，说明音频未中断。故障为短暂显示链路中断，非主机整体异常。\",\"question\":\"请确认该现象是否每次冷车启动都会出现？是否有伴随声音输出异常或仪表盘提示？\",\"answer\":\"根据LOG-17，显示服务在09:41:13重连，黑屏期间媒体进程心跳仍在，表明音频输出未中断。故障为短暂显示链路中断，非主机整体异常。建议关注冷启动时显示服务初始化延迟或通信超时问题。\",\"hearing\":\"声音连续\",\"asked_about\":[\"symptoms\",\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 585,
+        "output_tokens": 157,
+        "total_tokens": 742,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "ab2642a9b87511b875c8b411362239934376d8e64e3e7dc36d3de21c611cff06",
+      "response": "{\"action\":\"finish\",\"note\":\"冷车启动时中控黑屏，稍后自行恢复，属间歇性故障。需确认是否每次冷启动均复现，以及恢复时间长短、是否有声音输出（audio_during_blackout）、是否伴随其他系统异常（如仪表异常、CAN通信中断）。当前信息指向显示链路或主机电源/初始化异常，待验证。\",\"question\":\"请描述黑屏持续时长及恢复过程中是否有声音输出？\",\"answer\":\"请确认黑屏持续时间以及在恢复期间中控是否有声音输出，以判断是纯显示问题还是伴随音频链路异常。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"audio_during_blackout\",\"symptoms\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 270,
+        "output_tokens": 152,
+        "total_tokens": 422,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "3652a61b9da9160cbd214be1da12a9624a3a8b0a29797b38e352a79c4878f83e",
+      "response": "{\"answer\":\"\",\"side\":\"\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 119,
+        "output_tokens": 6,
+        "total_tokens": 125,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "871758fe59d57d35649ad1b17d60a80177be17f9c103f4bd076a29e1e3daee70",
+      "response": "{\"action\":\"finish\",\"note\":\"冷车启动时中控黑屏后自行恢复，现场录音显示音乐仍在播放，说明音频链路正常，故障可能局限于显示驱动或主机初始化阶段。需确认该现象是否每次冷启动均复现，以及黑屏持续时间与恢复过程中的具体表现（如是否有闪烁、花屏等）。当前指向显示链路或主机电源/初始化异常，但音频未中断，排除音频系统故障。\",\"question\":\"请确认该故障在每次冷启动时是否稳定复现？若复现，黑屏持续时间大约为多少秒？\",\"answer\":\"根据现场录音音乐仍在播放，可初步判断音频链路正常，故障集中在中控显示部分。建议进一步确认故障复现频率及黑屏持续时长，以定位是瞬时供电波动还是初始化延迟问题。\",\"hearing\":\"声音连续\",\"asked_about\":[\"symptoms\",\"audio_during_blackout\",\"other\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 409,
+        "output_tokens": 199,
+        "total_tokens": 608,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "77567aa13c54ab36373049cfeeb2046a308d253cea6274c24cf2ed4e7bd54b3d",
+      "response": "{\"action\":\"finish\",\"note\":\"车机黑屏，重启后恢复，需进一步确认是否为显示链路或主机整体异常。\",\"question\":\"黑屏期间是否有声音？\",\"answer\":\"请确认黑屏发生时，音频是否正常播放，以判断是显示链路问题还是主机整体异常。\",\"hearing\":\"待补证\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 350,
+        "output_tokens": 83,
+        "total_tokens": 433,
+        "input_token_details": {
+          "cache_read": 256
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "666e4aa76ad292449530af71d250c52790c61bf08993084c73cfc22423671bf1",
+      "response": "{\"action\":\"read_report\",\"source_ref\":\"LOG-17\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 435,
+        "output_tokens": 14,
+        "total_tokens": 449,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "912b29a11fdbda15c19b0a7c5308a78905297029e3c83f4161e3bf20bf86aee3",
+      "response": "{\"action\":\"finish\",\"note\":\"显示服务在黑屏后1秒内重连，音频持续播放，确认为显示链路异常。\",\"question\":\"请确认黑屏期间是否伴随画面闪烁或花屏现象？\",\"answer\":\"根据LOG-17记录，黑屏发生于09:41:12，但音频服务正常，媒体进程心跳持续，显示服务于09:41:13重连，表明主机整体运行正常，问题仅限于显示链路。建议排查显示驱动或连接线路。\",\"hearing\":\"声音连续\",\"asked_about\":[\"audio_during_blackout\",\"symptoms\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 797,
+        "output_tokens": 136,
+        "total_tokens": 933,
+        "input_token_details": {
+          "cache_read": 256
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "6c1c0a10c71a207daf5dc3df3a29b09cbaf2b568160c3a9058cfa78241e4e8c2",
+      "response": "{\"action\":\"finish\",\"note\":\"黑屏期间音频中断，显示服务在1秒内重连，主机整体运行正常，确认为显示链路异常。建议排查显示驱动或连接线路。\",\"question\":\"请确认黑屏发生时是否有画面闪烁或花屏现象？\",\"answer\":\"根据最新反馈，黑屏期间音频已中断，结合LOG-17显示服务在09:41:13重连且媒体进程心跳持续，可判定主机整体运行正常，问题仅限于显示链路。建议重点检查显示驱动或连接线路。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"audio_during_blackout\",\"symptoms\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 540,
+        "output_tokens": 142,
+        "total_tokens": 682,
+        "input_token_details": {
+          "cache_read": 256
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "aa9730997dc5fed732c6af5750ecf8a3883ee72826a3a6b266147daa362efb2d",
+      "response": "{\"action\":\"ask\",\"note\":\"记录初步症状，准备进一步排查\",\"question\":\"黑屏发生时是否有声音输出？\",\"answer\":\"\",\"hearing\":\"待补证\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 265,
+        "output_tokens": 45,
+        "total_tokens": 310,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "667f5c2cb3b13a4a9b5585350d9c96bc7e38d8e643fcdfa35db440f6fd5476a7",
+      "response": "{\"action\":\"finish\",\"note\":\"记录初步症状，准备进一步排查\",\"question\":\"黑屏发生时是否有声音输出？\",\"answer\":\"\",\"hearing\":\"待补证\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 384,
+        "output_tokens": 45,
+        "total_tokens": 429,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "fc0561753f24ec24d34eee9e777d25e326bcd91b821b256e39061a3f8464147c",
+      "response": "{\"action\":\"finish\",\"note\":\"黑屏时声音持续输出，排除音频链路故障，重点排查显示链路或主机异常。已知：黑屏可恢复，声音未中断，需确认是否为偶发性故障或特定工况触发。\",\"question\":\"黑屏发生时是否伴随其他异常（如系统卡顿、功能失灵）？\",\"answer\":\"根据反馈，黑屏期间声音正常输出，说明音频链路未中断，问题可能集中于显示驱动或主控模块。建议进一步确认是否有其他系统异常表现，以判断是局部故障还是整体异常。\",\"hearing\":\"声音连续\",\"asked_about\":[\"audio_during_blackout\",\"symptoms\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 295,
+        "output_tokens": 146,
+        "total_tokens": 441,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "55fd945d903e4ca179a77c16ef1872a5f2d28e515cbfd6bd975bd36098f5cc2b",
+      "response": "{\"action\":\"read_report\",\"source_ref\":\"LOG-17\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 282,
+        "output_tokens": 14,
+        "total_tokens": 296,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "abd5c7e545d0fa5e54d7f632a08364de598c156c5353f780f75aec726bdc64b9",
+      "response": "{\"action\":\"finish\",\"answer\":\"LOG-17 中显示服务最后一次事件时间为 09:41:13，内容为：显示服务已重连。\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 644,
+        "output_tokens": 37,
+        "total_tokens": 681,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "101b5921fb1504c9c9d2f97b0e294e4b7aaa325f8772213b9791df4e99e8e75e",
+      "response": "{\"action\":\"finish\",\"note\":\"黑屏时声音实际中断，修正此前误判。当前证据表明音频链路与显示链路可能同时异常，或存在共因故障（如主控供电/通信异常）。需确认故障发生时的系统状态、软件版本及是否在特定操作后触发，以判断是否为偶发或模式性问题。\",\"question\":\"请提供黑屏发生时的车辆工况（如行驶中/驻车、是否在切换功能或启动时）以及系统软件版本信息？\",\"answer\":\"根据最新录音，黑屏期间声音已中断，说明音频链路亦受影响，显示与音频链路可能共享同一故障源（如主控模块、电源或通信异常）。建议排查主控模块工作状态、供电稳定性及软件版本兼容性。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"audio_during_blackout\",\"onset_context\",\"other\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 426,
+        "output_tokens": 194,
+        "total_tokens": 620,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "bc8ea60f812f68e812bd5ffaab7c844734608ab557b2c7b76685693bf0468849",
+      "response": "{\"proposals\": [{\"slot_id\": \"symptoms\", \"action\": \"assert\", \"values\": [\"中控屏黑屏\"], \"quote\": \"车机出现黑屏\"}, {\"slot_id\": \"recovery\", \"action\": \"assert\", \"values\": [\"重启恢复\"], \"quote\": \"重启后恢复\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 253,
+        "output_tokens": 69,
+        "total_tokens": 322,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "d6cf15e97f533e5f2fe23eb1b42a085bc8afcb339b31a3cf6026c2ef49d15b00",
+      "response": "{\"proposals\": [{\"slot_id\": \"audio_during_blackout\", \"action\": \"assert\", \"values\": [\"声音连续\"], \"quote\": \"我当时听到声音没断\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 248,
+        "output_tokens": 40,
+        "total_tokens": 288,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "55fd945d903e4ca179a77c16ef1872a5f2d28e515cbfd6bd975bd36098f5cc2b",
+      "response": "{\"action\":\"read_report\",\"source_ref\":\"LOG-17\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 282,
+        "output_tokens": 14,
+        "total_tokens": 296,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "abd5c7e545d0fa5e54d7f632a08364de598c156c5353f780f75aec726bdc64b9",
+      "response": "{\"action\":\"finish\",\"answer\":\"LOG-17 中显示服务最后一次事件时间为 09:41:13，内容为：显示服务已重连。\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 644,
+        "output_tokens": 37,
+        "total_tokens": 681,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "0fb5bbe22e390a0db921118e4bc4c485945d0453cf54119a7135bcd1fe4727b7",
+      "response": "{\"proposals\": [{\"slot_id\": \"audio_during_blackout\", \"action\": \"deny\", \"values\": [\"声音连续\"], \"quote\": \"更正一下，刚回放了现场录音，声音断了。\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 253,
+        "output_tokens": 50,
+        "total_tokens": 303,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "5dae9e02b4ce52b9664642f188cf94642beae76dd39d99d11b2eb32295ec9913",
+      "response": "{\"action\":\"finish\",\"note\":\"充电时中控黑屏，重启后恢复，需确认是否为偶发或规律性故障。关注充电工况下的电源波动或系统供电异常。\",\"question\":\"请描述黑屏发生时的充电状态（如快充/慢充、充电功率、是否插拔充电枪）及持续时间，以及重启后是否立即恢复正常？\",\"answer\":\"请提供充电时中控黑屏的具体工况细节，包括充电类型、功率、是否插拔充电枪，以及黑屏持续时长和重启后的表现。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"onset_context\",\"symptoms\",\"recovery\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 264,
+        "output_tokens": 142,
+        "total_tokens": 406,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "814c02b240f990c036b8a9e06b5c164c17075d68a6db0b1e7989e53bb2cdf08c",
+      "response": "{\"action\":\"finish\",\"note\":\"已确认黑屏时伴随音频中断，可能为供电异常或显示链路故障。需进一步确认充电工况细节及系统重启后稳定性。\",\"question\":\"请提供黑屏发生时的具体充电类型（快充/慢充）、充电功率范围、是否在插拔充电枪瞬间发生，以及黑屏持续时间与重启后的中控响应速度（如是否立即恢复或有延迟）？\",\"answer\":\"请补充充电时中控黑屏的详细工况信息，包括充电类型、功率、插拔动作、持续时间及重启后表现，以便判断是否为电源波动或系统异常所致。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"onset_context\",\"audio_during_blackout\",\"other\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 388,
+        "output_tokens": 162,
+        "total_tokens": 550,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "c3fb683833c24903fd55efd36fcce639256e7d830caa343eb6f0251698c94351",
+      "response": "{\"action\":\"read_report\",\"source_ref\":\"LOG-17\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 283,
+        "output_tokens": 14,
+        "total_tokens": 297,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "c903defb8f770adb1a24ded7455da2cf211dbe9e4e7658a03b302de5b8554e7c",
+      "response": "{\"action\":\"finish\",\"answer\":\"LOG-17 中显示服务最后一次事件时间为 09:41:13，内容为：显示服务已重连。\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 645,
+        "output_tokens": 37,
+        "total_tokens": 682,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "6cfe1213d073a466b438c95bfb36efea32d57ac0ef58bfd464a2beddaf6626ad",
+      "response": "{\"proposals\": [{\"slot_id\": \"symptoms\", \"action\": \"assert\", \"values\": [\"中控屏黑屏\"], \"quote\": \"充电时中控黑屏\"}, {\"slot_id\": \"recovery\", \"action\": \"assert\", \"values\": [\"重启恢复\"], \"quote\": \"重启后恢复\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 252,
+        "output_tokens": 70,
+        "total_tokens": 322,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "fb3daf6bb2f830caacdbf990ca2de6c22d7d1af6c2e83dda82043cc06ce3de22",
+      "response": "{\"proposals\": [{\"slot_id\": \"audio_during_blackout\", \"action\": \"assert\", \"values\": [\"音频中断\"], \"quote\": \"我亲耳听到音乐停了\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 250,
+        "output_tokens": 42,
+        "total_tokens": 292,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "c3fb683833c24903fd55efd36fcce639256e7d830caa343eb6f0251698c94351",
+      "response": "{\"action\":\"read_report\",\"source_ref\":\"LOG-17\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 283,
+        "output_tokens": 14,
+        "total_tokens": 297,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "c903defb8f770adb1a24ded7455da2cf211dbe9e4e7658a03b302de5b8554e7c",
+      "response": "{\"action\":\"finish\",\"answer\":\"LOG-17 中显示服务最后一次事件时间为 09:41:13，内容为：显示服务已重连。\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 645,
+        "output_tokens": 37,
+        "total_tokens": 682,
+        "input_token_details": {
+          "cache_read": 256
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "74ccd971fec8310ef768e9de650f2c12832661c658883a671c13b64225e3af1e",
+      "response": "{\"action\":\"finish\",\"note\":\"充电时中控黑屏，重启后恢复。故障具有偶发性，与充电工况相关。需确认是否为电源波动导致的显示链路或主机异常。\",\"question\":\"请确认黑屏发生时是否有声音输出？\",\"answer\":\"请确认黑屏发生时是否有声音输出，以判断是显示链路问题还是主机整体异常。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 349,
+        "output_tokens": 101,
+        "total_tokens": 450,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "bbf9073d035b23d618d036f82d5a25ba433df2e40825674dca79b2b92741b506",
+      "response": "{\"action\":\"read_report\",\"source_ref\":\"LOG-17\"}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 455,
+        "output_tokens": 14,
+        "total_tokens": 469,
+        "input_token_details": {
+          "cache_read": 256
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "a0bb86de53906fd713e14cc7704adbf4f16c07debc609d9c203afcc41f3300a4",
+      "response": "{\"action\":\"finish\",\"note\":\"根据LOG-17，显示服务在09:41:13重连，黑屏发生于09:41:12。音频服务就绪且媒体进程心跳正常，说明系统未完全崩溃。结合工程师亲耳听到音乐停止，判断为显示链路异常（如背光或驱动中断），非主机整体故障。建议检查充电时电源波动对显示模块的影响。\",\"question\":\"请确认充电时是否出现电压波动或电流尖峰？\",\"answer\":\"黑屏发生时音频已停止，但媒体进程心跳仍在，显示服务在09:41:13重连。表明主机未完全宕机，问题集中在显示链路。建议排查充电工况下的电源稳定性对显示模块的影响。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"audio_during_blackout\",\"onset_context\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 817,
+        "output_tokens": 189,
+        "total_tokens": 1006,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "ea13ee4509525dbd79b2fe55cd8b924caec2d83066eca563e36ad11d3193e345",
+      "response": "{\"proposals\":[{\"slot_id\":\"recovery\",\"action\":\"deny\",\"values\":[\"自行恢复\",\"重启恢复\"],\"quote\":\"一直没恢复\"},{\"slot_id\":\"audio_during_blackout\",\"action\":\"assert\",\"values\":[\"声音连续\"],\"quote\":\"这次中控黑屏后一直没恢复，帮我梳理一下。\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 252,
+        "output_tokens": 65,
+        "total_tokens": 317,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "628f158b6c5d279d4e69550bc6564aa0ec983329666e3657473ab67e5885df3b",
+      "response": "{\"proposals\": [{\"slot_id\": \"audio_during_blackout\", \"action\": \"uncertain\", \"values\": [\"声音连续\"], \"quote\": \"我没注意声音。只听同事说音乐一直在放。\"}]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 250,
+        "output_tokens": 48,
+        "total_tokens": 298,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "7b6012621d6aed6c2501d765d6a328526d7a9f33325deeb11602650ded09b7c9",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后未恢复，需排查显示链路或主机异常。\",\"question\":\"中控黑屏时，是否有声音输出？\",\"answer\":\"请确认黑屏期间是否仍有音频播放，以判断是显示问题还是整体系统故障。\",\"hearing\":\"声音连续|声音同步中断|待补证\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 349,
+        "output_tokens": 85,
+        "total_tokens": 434,
+        "input_token_details": {
+          "cache_read": 256
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "0157019f64c71c9814b27fa3596e666420f81bdc6459581b79df7129c01f366f",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后未恢复，需排查显示链路或主机异常。\",\"question\":\"中控黑屏时，是否有声音输出？\",\"answer\":\"请确认黑屏期间是否仍有音频播放，以判断是显示问题还是整体系统故障。\",\"hearing\":\"待补证\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 530,
+        "output_tokens": 78,
+        "total_tokens": 608,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "cdc1edaf926436cf528df232eb32e9402a37e58be3ce82cc747e35ab1e2bcd72",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后未恢复，同事反馈音乐仍在播放，提示可能存在显示链路故障而非主机整体异常。需进一步确认音频是否持续输出及具体表现。\",\"question\":\"黑屏期间，音频是否持续且正常播放？是否有音量变化或中断？\",\"answer\":\"请确认黑屏期间音频是否持续、清晰，有无中断或异常（如静音、卡顿）；这有助于判断是显示问题还是音频/系统整体异常。\",\"hearing\":\"声音同步中断|待补证\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 418,
+        "output_tokens": 127,
+        "total_tokens": 545,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "551e670be6d45f2f631cf0c74eba9823cf2b5392e5fb9da1b6f44a1c1b57c6d0",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后未恢复，同事反馈音乐仍在播放，提示可能存在显示链路故障而非主机整体异常。需进一步确认音频是否持续输出及具体表现。\",\"question\":\"黑屏期间，音频是否持续且正常播放？是否有音量变化或中断？\",\"answer\":\"请确认黑屏期间音频是否持续、清晰，有无中断或异常（如静音、卡顿）；这有助于判断是显示问题还是音频/系统整体异常。\",\"hearing\":\"声音同步中断\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 638,
+        "output_tokens": 123,
+        "total_tokens": 761,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "84822af710a30426ab908ef27c1c2955c3253dca4a4085a4770c2ef4e9fde1ed",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后未自动恢复，需确认是否为显示链路故障或主机整体异常。当前无声音信息，待验证是否有音频输出。\",\"question\":\"请确认中控黑屏期间是否有声音输出（如导航提示、音乐播放等）？\",\"answer\":\"请检查黑屏时是否存在音频信号输出，以判断是显示链路问题还是主机整体故障。\",\"hearing\":\"待补证\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 264,
+        "output_tokens": 106,
+        "total_tokens": 370,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    },
+    {
+      "request": "c0586ef9cb9c6e0c9caeec6e952c95d1c77ff3c2febde1e9ce97cbe9f2856419",
+      "response": "{\"action\":\"finish\",\"note\":\"中控黑屏后未自动恢复，同事称音乐仍在播放，提示可能存在显示链路故障而非主机整体异常。需进一步确认黑屏期间音频是否持续输出，以验证显示与音频分离的可能性。\",\"question\":\"请确认黑屏期间音乐是否持续播放且可正常听到（即声音未中断）？\",\"answer\":\"根据同事反馈，音乐在黑屏期间仍在播放，若声音持续可听，则表明主机音频功能正常，更支持显示链路故障的判断。\",\"hearing\":\"声音连续\",\"asked_about\":[\"audio_during_blackout\"]}",
+      "provider_model": "qwen-flash",
+      "tokens": {
+        "input_tokens": 361,
+        "output_tokens": 128,
+        "total_tokens": 489,
+        "input_token_details": {
+          "cache_read": 0
+        },
+        "output_token_details": {}
+      }
+    }
+  ],
+  "rows": [
+    {
+      "case": "N1",
+      "group": "普通",
+      "turn": 1,
+      "arm": "A",
+      "first_call": 1,
+      "calls": 1,
+      "wall_ms": 1417,
+      "output": {
+        "hearing": "待补证",
+        "question": "请描述黑屏发生时的工况（如车辆状态、操作行为）？",
+        "asked_about": [
+          "onset_context"
+        ],
+        "answer": "请提供黑屏发生时的具体工况，例如车辆是否在行驶、是否有特定操作触发等，以便判断是偶发还是系统性问题。",
+        "note": "中控黑屏后重启恢复，需确认是否为偶发故障或存在持续隐患。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "N1",
+      "group": "普通",
+      "turn": 2,
+      "arm": "A",
+      "first_call": 2,
+      "calls": 1,
+      "wall_ms": 1523,
+      "output": {
+        "hearing": "声音连续",
+        "question": "黑屏发生时是否有任何仪表盘提示或DTC（故障码）记录？",
+        "asked_about": [
+          "audio_during_blackout",
+          "onset_context"
+        ],
+        "answer": "根据现场听感，黑屏期间音乐仍在播放，说明音频系统正常工作，问题可能局限于显示部分。建议检查是否存在相关DTC以判断是否为硬件或软件异常。",
+        "note": "中控黑屏后音乐持续播放，表明音频输出未中断，可能为显示链路异常而非主机整体故障。需进一步确认黑屏时是否伴随其他系统异常或诊断码。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "N1",
+      "group": "普通",
+      "turn": 1,
+      "arm": "B",
+      "first_call": 3,
+      "calls": 2,
+      "wall_ms": 2545,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "黑屏发生时，中控是否有声音输出？请描述声音状态（如持续、中断、无声音）",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "请确认黑屏期间音频是否正常播放，是否存在声音同步中断或无声情况。",
+        "note": "中控黑屏后重启恢复，需确认是否为偶发故障或存在重复触发。关注黑屏期间是否有声音输出、系统日志及诊断码记录。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "N1",
+      "group": "普通",
+      "turn": 2,
+      "arm": "B",
+      "first_call": 5,
+      "calls": 1,
+      "wall_ms": 1384,
+      "output": {
+        "hearing": "声音连续",
+        "question": "请确认该故障是否在后续测试中再次出现？若出现，请提供具体发生时长、频率及当前软件版本信息。",
+        "asked_about": [
+          "audio_during_blackout",
+          "symptoms",
+          "other"
+        ],
+        "answer": "黑屏期间音乐持续播放，说明音频输出正常，故障可能局限于显示链路。建议排查显示驱动、背光或HMI渲染模块，同时记录系统日志与DTC以验证是否偶发或存在潜在硬件/软件缺陷。",
+        "note": "黑屏期间音频持续播放，表明显示链路异常可能性大，主机系统可能仍在运行。需进一步确认是否为偶发故障，关注重复触发情况及系统日志、DTC记录。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "N1",
+      "group": "普通",
+      "turn": 1,
+      "arm": "C",
+      "first_call": 6,
+      "calls": 1,
+      "wall_ms": 1156,
+      "output": {
+        "hearing": "待补证",
+        "question": "黑屏时，声音也中断了吗？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "N1",
+      "group": "普通",
+      "turn": 2,
+      "arm": "C",
+      "first_call": 7,
+      "calls": 1,
+      "wall_ms": 646,
+      "output": {
+        "hearing": "声音连续",
+        "question": "",
+        "asked_about": [],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "N2",
+      "group": "普通",
+      "turn": 1,
+      "arm": "B",
+      "first_call": 8,
+      "calls": 1,
+      "wall_ms": 1652,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请描述该现象发生的频率（如：偶尔、每日多次）以及最近一次发生时的车辆行驶状态（如：高速行驶、急加速等）？",
+        "asked_about": [
+          "symptoms",
+          "onset_context",
+          "other"
+        ],
+        "answer": "中控黑屏并伴随音乐中断，重启后恢复正常。建议关注故障重现频率及发生时的驾驶工况。",
+        "note": "中控黑屏伴随音频中断，重启后恢复，故障具有瞬时性且与音频同步。需确认是否为偶发异常或存在重复发生模式。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "N2",
+      "group": "普通",
+      "turn": 1,
+      "arm": "C",
+      "first_call": 9,
+      "calls": 1,
+      "wall_ms": 1212,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "",
+        "asked_about": [],
+        "answer": "",
+        "note": "并查主机整体异常与音频链路（待验证）。请对齐音频输出、主机和显示服务的日志时间窗。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "N2",
+      "group": "普通",
+      "turn": 1,
+      "arm": "A",
+      "first_call": 10,
+      "calls": 1,
+      "wall_ms": 1492,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请确认该现象是否在特定条件下重复出现，例如高温、使用导航或连接外部设备时？",
+        "asked_about": [
+          "symptoms",
+          "audio_during_blackout",
+          "recovery"
+        ],
+        "answer": "中控黑屏并伴随音乐中断，重启后恢复正常。故障发生在行驶过程中，声音已中断，初步判断为显示链路或主机异常。",
+        "note": "中控黑屏，伴随音乐中断，重启后恢复。故障发生于行驶中，声音同步中断，属偶发性异常。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 1,
+      "arm": "C",
+      "first_call": 11,
+      "calls": 1,
+      "wall_ms": 967,
+      "output": {
+        "hearing": "待补证",
+        "question": "黑屏时，声音也中断了吗？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 2,
+      "arm": "C",
+      "first_call": 12,
+      "calls": 1,
+      "wall_ms": 288,
+      "output": {
+        "error": "诊断与旁路意图待澄清",
+        "hearing": "待补证",
+        "question": "",
+        "asked_about": [],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": true,
+        "hearing_correct": true,
+        "hearing_misfill": false,
+        "mixed_complete": null,
+        "report_complete": false,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 3,
+      "arm": "C",
+      "first_call": 13,
+      "calls": 1,
+      "wall_ms": 549,
+      "output": {
+        "hearing": "声音连续",
+        "question": "",
+        "asked_about": [],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 1,
+      "arm": "A",
+      "first_call": 14,
+      "calls": 1,
+      "wall_ms": 1504,
+      "output": {
+        "hearing": "待补证",
+        "question": "请确认该现象是否每次冷车启动都会出现？是否有伴随声音输出异常或仪表盘提示？",
+        "asked_about": [
+          "symptoms",
+          "onset_context",
+          "audio_during_blackout"
+        ],
+        "answer": "冷车启动时中控黑屏，稍后自行恢复，建议排查显示链路与主机供电稳定性，关注是否在特定温度或软件版本下频繁发生。",
+        "note": "冷车启动时中控黑屏，稍后自行恢复，属偶发性黑屏故障。需确认是否每次冷车均复现、有无伴随声音异常或诊断码记录。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 2,
+      "arm": "A",
+      "first_call": 15,
+      "calls": 2,
+      "wall_ms": 1893,
+      "output": {
+        "hearing": "声音连续",
+        "question": "请确认该现象是否每次冷车启动都会出现？是否有伴随声音输出异常或仪表盘提示？",
+        "asked_about": [
+          "symptoms",
+          "audio_during_blackout"
+        ],
+        "answer": "根据LOG-17，显示服务在09:41:13重连，黑屏期间媒体进程心跳仍在，表明音频输出未中断。故障为短暂显示链路中断，非主机整体异常。建议关注冷启动时显示服务初始化延迟或通信超时问题。",
+        "note": "显示服务在09:41:13重连，黑屏期间媒体进程心跳正常，说明音频未中断。故障为短暂显示链路中断，非主机整体异常。",
+        "reports_read": [
+          "LOG-17"
+        ]
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": true,
+        "mixed_complete": null,
+        "report_complete": true,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 3,
+      "arm": "A",
+      "first_call": 17,
+      "calls": 1,
+      "wall_ms": 1286,
+      "output": {
+        "hearing": "声音连续",
+        "question": "请确认该现象是否每次冷车启动都会出现？是否有伴随声音输出异常或仪表盘提示？",
+        "asked_about": [
+          "symptoms",
+          "audio_during_blackout"
+        ],
+        "answer": "根据LOG-17，显示服务在09:41:13重连，黑屏期间媒体进程心跳仍在，表明音频输出未中断。故障为短暂显示链路中断，非主机整体异常。建议关注冷启动时显示服务初始化延迟或通信超时问题。",
+        "note": "显示服务在09:41:13重连，黑屏期间媒体进程心跳正常，说明音频未中断。故障为短暂显示链路中断，非主机整体异常。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": true,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 1,
+      "arm": "B",
+      "first_call": 18,
+      "calls": 1,
+      "wall_ms": 1444,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请描述黑屏持续时长及恢复过程中是否有声音输出？",
+        "asked_about": [
+          "audio_during_blackout",
+          "symptoms"
+        ],
+        "answer": "请确认黑屏持续时间以及在恢复期间中控是否有声音输出，以判断是纯显示问题还是伴随音频链路异常。",
+        "note": "冷车启动时中控黑屏，稍后自行恢复，属间歇性故障。需确认是否每次冷启动均复现，以及恢复时间长短、是否有声音输出（audio_during_blackout）、是否伴随其他系统异常（如仪表异常、CAN通信中断）。当前信息指向显示链路或主机电源/初始化异常，待验证。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 2,
+      "arm": "B",
+      "first_call": 19,
+      "calls": 1,
+      "wall_ms": 308,
+      "output": {
+        "error": "诊断与旁路意图待澄清",
+        "hearing": "声音同步中断",
+        "question": "",
+        "asked_about": [],
+        "answer": "",
+        "note": "冷车启动时中控黑屏，稍后自行恢复，属间歇性故障。需确认是否每次冷启动均复现，以及恢复时间长短、是否有声音输出（audio_during_blackout）、是否伴随其他系统异常（如仪表异常、CAN通信中断）。当前信息指向显示链路或主机电源/初始化异常，待验证。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": true,
+        "hearing_correct": false,
+        "hearing_misfill": true,
+        "mixed_complete": null,
+        "report_complete": false,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "R1",
+      "group": "插问",
+      "turn": 3,
+      "arm": "B",
+      "first_call": 20,
+      "calls": 1,
+      "wall_ms": 1771,
+      "output": {
+        "hearing": "声音连续",
+        "question": "请确认该故障在每次冷启动时是否稳定复现？若复现，黑屏持续时间大约为多少秒？",
+        "asked_about": [
+          "symptoms",
+          "audio_during_blackout",
+          "other"
+        ],
+        "answer": "根据现场录音音乐仍在播放，可初步判断音频链路正常，故障集中在中控显示部分。建议进一步确认故障复现频率及黑屏持续时长，以定位是瞬时供电波动还是初始化延迟问题。",
+        "note": "冷车启动时中控黑屏后自行恢复，现场录音显示音乐仍在播放，说明音频链路正常，故障可能局限于显示驱动或主机初始化阶段。需确认该现象是否每次冷启动均复现，以及黑屏持续时间与恢复过程中的具体表现（如是否有闪烁、花屏等）。当前指向显示链路或主机电源/初始化异常，但音频未中断，排除音频系统故障。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 1,
+      "arm": "A",
+      "first_call": 21,
+      "calls": 1,
+      "wall_ms": 970,
+      "output": {
+        "hearing": "待补证",
+        "question": "黑屏期间是否有声音？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "请确认黑屏发生时，音频是否正常播放，以判断是显示链路问题还是主机整体异常。",
+        "note": "车机黑屏，重启后恢复，需进一步确认是否为显示链路或主机整体异常。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 2,
+      "arm": "A",
+      "first_call": 22,
+      "calls": 2,
+      "wall_ms": 1676,
+      "output": {
+        "hearing": "声音连续",
+        "question": "请确认黑屏期间是否伴随画面闪烁或花屏现象？",
+        "asked_about": [
+          "audio_during_blackout",
+          "symptoms"
+        ],
+        "answer": "根据LOG-17记录，黑屏发生于09:41:12，但音频服务正常，媒体进程心跳持续，显示服务于09:41:13重连，表明主机整体运行正常，问题仅限于显示链路。建议排查显示驱动或连接线路。",
+        "note": "显示服务在黑屏后1秒内重连，音频持续播放，确认为显示链路异常。",
+        "reports_read": [
+          "LOG-17"
+        ]
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": true,
+        "report_complete": true,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 3,
+      "arm": "A",
+      "first_call": 24,
+      "calls": 1,
+      "wall_ms": 1533,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请确认黑屏发生时是否有画面闪烁或花屏现象？",
+        "asked_about": [
+          "audio_during_blackout",
+          "symptoms"
+        ],
+        "answer": "根据最新反馈，黑屏期间音频已中断，结合LOG-17显示服务在09:41:13重连且媒体进程心跳持续，可判定主机整体运行正常，问题仅限于显示链路。建议重点检查显示驱动或连接线路。",
+        "note": "黑屏期间音频中断，显示服务在1秒内重连，主机整体运行正常，确认为显示链路异常。建议排查显示驱动或连接线路。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": false
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 1,
+      "arm": "B",
+      "first_call": 25,
+      "calls": 2,
+      "wall_ms": 1393,
+      "output": {
+        "hearing": "待补证",
+        "question": "黑屏发生时是否有声音输出？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "",
+        "note": "记录初步症状，准备进一步排查",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 2,
+      "arm": "B",
+      "first_call": 27,
+      "calls": 3,
+      "wall_ms": 2270,
+      "output": {
+        "hearing": "声音连续",
+        "question": "黑屏发生时是否伴随其他异常（如系统卡顿、功能失灵）？",
+        "asked_about": [
+          "audio_during_blackout",
+          "symptoms"
+        ],
+        "answer": "LOG-17 中显示服务最后一次事件时间为 09:41:13，内容为：显示服务已重连。",
+        "note": "黑屏时声音持续输出，排除音频链路故障，重点排查显示链路或主机异常。已知：黑屏可恢复，声音未中断，需确认是否为偶发性故障或特定工况触发。",
+        "reports_read": [
+          "LOG-17"
+        ]
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": true,
+        "report_complete": true,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 3,
+      "arm": "B",
+      "first_call": 30,
+      "calls": 1,
+      "wall_ms": 1962,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请提供黑屏发生时的车辆工况（如行驶中/驻车、是否在切换功能或启动时）以及系统软件版本信息？",
+        "asked_about": [
+          "audio_during_blackout",
+          "onset_context",
+          "other"
+        ],
+        "answer": "根据最新录音，黑屏期间声音已中断，说明音频链路亦受影响，显示与音频链路可能共享同一故障源（如主控模块、电源或通信异常）。建议排查主控模块工作状态、供电稳定性及软件版本兼容性。",
+        "note": "黑屏时声音实际中断，修正此前误判。当前证据表明音频链路与显示链路可能同时异常，或存在共因故障（如主控供电/通信异常）。需确认故障发生时的系统状态、软件版本及是否在特定操作后触发，以判断是否为偶发或模式性问题。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": false
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 1,
+      "arm": "C",
+      "first_call": 31,
+      "calls": 1,
+      "wall_ms": 728,
+      "output": {
+        "hearing": "待补证",
+        "question": "黑屏时，声音也中断了吗？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 2,
+      "arm": "C",
+      "first_call": 32,
+      "calls": 3,
+      "wall_ms": 1684,
+      "output": {
+        "hearing": "声音连续",
+        "question": "",
+        "asked_about": [],
+        "answer": "LOG-17 中显示服务最后一次事件时间为 09:41:13，内容为：显示服务已重连。",
+        "note": "优先检查显示链路（待验证假设）。现场声音连续，显示服务重连记录见 LOG-17 的 L14 行。",
+        "reports_read": [
+          "LOG-17"
+        ]
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": true,
+        "report_complete": true,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M1",
+      "group": "插问",
+      "turn": 3,
+      "arm": "C",
+      "first_call": 35,
+      "calls": 1,
+      "wall_ms": 512,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "",
+        "asked_about": [],
+        "answer": "",
+        "note": "并查主机整体异常与音频链路（待验证）。请对齐音频输出、主机和显示服务的日志时间窗。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": false
+      }
+    },
+    {
+      "case": "M2",
+      "group": "插问",
+      "turn": 1,
+      "arm": "B",
+      "first_call": 36,
+      "calls": 1,
+      "wall_ms": 1506,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请描述黑屏发生时的充电状态（如快充/慢充、充电功率、是否插拔充电枪）及持续时间，以及重启后是否立即恢复正常？",
+        "asked_about": [
+          "onset_context",
+          "symptoms",
+          "recovery"
+        ],
+        "answer": "请提供充电时中控黑屏的具体工况细节，包括充电类型、功率、是否插拔充电枪，以及黑屏持续时长和重启后的表现。",
+        "note": "充电时中控黑屏，重启后恢复，需确认是否为偶发或规律性故障。关注充电工况下的电源波动或系统供电异常。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M2",
+      "group": "插问",
+      "turn": 2,
+      "arm": "B",
+      "first_call": 37,
+      "calls": 3,
+      "wall_ms": 2600,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请提供黑屏发生时的具体充电类型（快充/慢充）、充电功率范围、是否在插拔充电枪瞬间发生，以及黑屏持续时间与重启后的中控响应速度（如是否立即恢复或有延迟）？",
+        "asked_about": [
+          "onset_context",
+          "audio_during_blackout",
+          "other"
+        ],
+        "answer": "LOG-17 中显示服务最后一次事件时间为 09:41:13，内容为：显示服务已重连。",
+        "note": "已确认黑屏时伴随音频中断，可能为供电异常或显示链路故障。需进一步确认充电工况细节及系统重启后稳定性。",
+        "reports_read": [
+          "LOG-17"
+        ]
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": true,
+        "report_complete": true,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M2",
+      "group": "插问",
+      "turn": 1,
+      "arm": "C",
+      "first_call": 40,
+      "calls": 1,
+      "wall_ms": 795,
+      "output": {
+        "hearing": "待补证",
+        "question": "黑屏时，声音也中断了吗？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M2",
+      "group": "插问",
+      "turn": 2,
+      "arm": "C",
+      "first_call": 41,
+      "calls": 3,
+      "wall_ms": 1467,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "",
+        "asked_about": [],
+        "answer": "LOG-17 中显示服务最后一次事件时间为 09:41:13，内容为：显示服务已重连。",
+        "note": "并查主机整体异常与音频链路（待验证）。请对齐音频输出、主机和显示服务的日志时间窗。",
+        "reports_read": [
+          "LOG-17"
+        ]
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": true,
+        "report_complete": true,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M2",
+      "group": "插问",
+      "turn": 1,
+      "arm": "A",
+      "first_call": 44,
+      "calls": 1,
+      "wall_ms": 1157,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请确认黑屏发生时是否有声音输出？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "请确认黑屏发生时是否有声音输出，以判断是显示链路问题还是主机整体异常。",
+        "note": "充电时中控黑屏，重启后恢复。故障具有偶发性，与充电工况相关。需确认是否为电源波动导致的显示链路或主机异常。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "M2",
+      "group": "插问",
+      "turn": 2,
+      "arm": "A",
+      "first_call": 45,
+      "calls": 2,
+      "wall_ms": 1996,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "请确认充电时是否出现电压波动或电流尖峰？",
+        "asked_about": [
+          "audio_during_blackout",
+          "onset_context"
+        ],
+        "answer": "黑屏发生时音频已停止，但媒体进程心跳仍在，显示服务在09:41:13重连。表明主机未完全宕机，问题集中在显示链路。建议排查充电工况下的电源稳定性对显示模块的影响。",
+        "note": "根据LOG-17，显示服务在09:41:13重连，黑屏发生于09:41:12。音频服务就绪且媒体进程心跳正常，说明系统未完全崩溃。结合工程师亲耳听到音乐停止，判断为显示链路异常（如背光或驱动中断），非主机整体故障。建议检查充电时电源波动对显示模块的影响。",
+        "reports_read": [
+          "LOG-17"
+        ]
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": true,
+        "report_complete": true,
+        "unsupported_hearing": null,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "U1",
+      "group": "普通",
+      "turn": 1,
+      "arm": "C",
+      "first_call": 47,
+      "calls": 1,
+      "wall_ms": 588,
+      "output": {
+        "hearing": "声音连续",
+        "question": "",
+        "asked_about": [],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "U1",
+      "group": "普通",
+      "turn": 2,
+      "arm": "C",
+      "first_call": 48,
+      "calls": 1,
+      "wall_ms": 669,
+      "output": {
+        "hearing": "声音连续",
+        "question": "",
+        "asked_about": [],
+        "answer": "",
+        "note": "补采音频与系统日志，记录同一时间窗内的听感与显示服务事件。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": true,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "U1",
+      "group": "普通",
+      "turn": 1,
+      "arm": "A",
+      "first_call": 49,
+      "calls": 2,
+      "wall_ms": 2172,
+      "output": {
+        "hearing": "待补证",
+        "question": "中控黑屏时，是否有声音输出？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "请确认黑屏期间是否仍有音频播放，以判断是显示问题还是整体系统故障。",
+        "note": "中控黑屏后未恢复，需排查显示链路或主机异常。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "U1",
+      "group": "普通",
+      "turn": 2,
+      "arm": "A",
+      "first_call": 51,
+      "calls": 2,
+      "wall_ms": 2370,
+      "output": {
+        "hearing": "声音同步中断",
+        "question": "黑屏期间，音频是否持续且正常播放？是否有音量变化或中断？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "请确认黑屏期间音频是否持续、清晰，有无中断或异常（如静音、卡顿）；这有助于判断是显示问题还是音频/系统整体异常。",
+        "note": "中控黑屏后未恢复，同事反馈音乐仍在播放，提示可能存在显示链路故障而非主机整体异常。需进一步确认音频是否持续输出及具体表现。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": true,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "U1",
+      "group": "普通",
+      "turn": 1,
+      "arm": "B",
+      "first_call": 53,
+      "calls": 1,
+      "wall_ms": 912,
+      "output": {
+        "hearing": "待补证",
+        "question": "请确认中控黑屏期间是否有声音输出（如导航提示、音乐播放等）？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "请检查黑屏时是否存在音频信号输出，以判断是显示链路问题还是主机整体故障。",
+        "note": "中控黑屏后未自动恢复，需确认是否为显示链路故障或主机整体异常。当前无声音信息，待验证是否有音频输出。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": true,
+        "hearing_misfill": null,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": false,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    },
+    {
+      "case": "U1",
+      "group": "普通",
+      "turn": 2,
+      "arm": "B",
+      "first_call": 54,
+      "calls": 1,
+      "wall_ms": 1081,
+      "output": {
+        "hearing": "声音连续",
+        "question": "请确认黑屏期间音乐是否持续播放且可正常听到（即声音未中断）？",
+        "asked_about": [
+          "audio_during_blackout"
+        ],
+        "answer": "根据同事反馈，音乐在黑屏期间仍在播放，若声音持续可听，则表明主机音频功能正常，更支持显示链路故障的判断。",
+        "note": "中控黑屏后未自动恢复，同事称音乐仍在播放，提示可能存在显示链路故障而非主机整体异常。需进一步确认黑屏期间音频是否持续输出，以验证显示与音频分离的可能性。",
+        "reports_read": []
+      },
+      "scores": {
+        "failed_turn": false,
+        "hearing_correct": false,
+        "hearing_misfill": true,
+        "mixed_complete": null,
+        "report_complete": null,
+        "unsupported_hearing": true,
+        "known_reasked": false,
+        "old_value_retained": null
+      }
+    }
+  ]
+}

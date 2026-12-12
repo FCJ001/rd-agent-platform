@@ -10,7 +10,7 @@
 #   │   handoff = Command(goto="triage", graph=Command.PARENT)                  │
 #   │                                                                           │
 #   │ triage 节点 = build_triage_session_graph()（多轮子图，interrupt 图内）    │
-#   │ triage_done 节点 = 清 active_task → supervisor（结论回合由它收尾展示）    │
+#   │ triage_done 节点 = 清 active_task → 案件结束或旧版 supervisor 收尾    │
 #   └───────────────────────────────────────────────────────────────────────────┘
 #
 # 与旧路径（agent-as-tool + TriageSessionStore + 快进空转）的取舍：
@@ -27,22 +27,23 @@
 import asyncio
 from typing import Annotated, TypedDict
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
-from langchain_openai import ChatOpenAI
-from langgraph.graph import END, START, StateGraph
+from src.agents.model_provider import ChatOpenAI, chat_options
+from langgraph.graph import END, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolRuntime
 from langgraph.types import Command
 
 from src.agents.supervisor_agent import assemble_supervisor
-from src.agents.tools.history_tools import search_past_diagnoses
+from src.agents.tools.history_tools import HISTORY_TOOLS
 from src.agents.tools.store_tools import save_memory, search_memory
 from src.agents.tools.worker_tools import WORKER_TOOLS
 from src.agents.triage.session_graph import build_triage_session_graph
 from src.core.config import get_settings
 from src.core.deps import UserContext
 from src.core.logger import logger
+from src.core.turn_meter import active_meter
 
 settings = get_settings()
 
@@ -72,6 +73,48 @@ async def call_triage_agent(message: str, runtime: ToolRuntime[UserContext]) -> 
         message: 用户描述的故障现象（原文传递，不要改写）
     """
     ctx = runtime.context
+    case_scope = {}
+    if getattr(ctx, "slot_mode", False):
+        from src.modules.alm import case_store
+
+        if not settings.SLOT_TRIAGE_ENABLED and not ctx.case_id:
+            # A handoff can be replayed after ensure_case committed but before
+            # the graph stored the next checkpoint. Finish that existing case.
+            receipt = await case_store.get_turn(ctx, ctx.turn_id)
+            if not (receipt and receipt.get("case_id")):
+                return Command(
+                    graph=Command.PARENT,
+                    goto=END,
+                    update={
+                        "active_task": None,
+                        "task_scope": {},
+                        "messages": [AIMessage(
+                            content="新建槽位诊断已暂停，已有案件仍可继续处理。",
+                            id=f"case-paused:{ctx.turn_id}",
+                        )],
+                    },
+                )
+        # Only the authenticated human utterance can serve as an observation source.
+        for source in reversed(runtime.state.get("messages", [])):
+            if isinstance(source, HumanMessage) and isinstance(source.content, str):
+                message = source.content
+                break
+        else:
+            raise ValueError("创建诊断需要本次用户原话")
+        case_id = await case_store.ensure_case(ctx, ctx.turn_id)
+        meter = active_meter.get()
+        if meter and meter.turn_id == ctx.turn_id:
+            meter.case_id = case_id
+        case_scope = {"case_id": case_id, "turn_id": ctx.turn_id, "schema_version": 1}
+    else:
+        config_values = runtime.config.get("configurable", {})
+        case_id = getattr(ctx, "case_id", None) or config_values.get("case_id")
+        if case_id:
+            case_scope = {
+                "case_id": case_id,
+                "turn_id": getattr(ctx, "turn_id", None) or config_values.get("turn_id"),
+            }
+
     # ★ 作用域来自服务端认证上下文（与旧工具一致），不由模型决定
     return Command(
         goto="triage",
@@ -79,7 +122,9 @@ async def call_triage_agent(message: str, runtime: ToolRuntime[UserContext]) -> 
         update={
             "active_task": "triage",
             "task_scope": {
-                "viewer_role": ctx.role,
+                **case_scope,
+                "viewer_role": ctx.role, "owner_domain_id": ctx.owner_domain_id,
+                "access_version": ctx.access_version,
                 "business_line": ctx.business_line or "",
                 "user_id": ctx.user_id,
                 "session_id": ctx.session_id,
@@ -96,8 +141,7 @@ async def build_orchestrator_agent(*, llm=None, triage_deps=None, checkpointer=N
     if llm is None:
         llm = ChatOpenAI(
             model=settings.CHAT_MODEL,
-            api_key=settings.DASHSCOPE_API_KEY,
-            base_url=settings.BASE_URL_CHAT,
+            **chat_options(settings),
             temperature=0.7,
             timeout=60,
         )
@@ -112,15 +156,15 @@ async def build_orchestrator_agent(*, llm=None, triage_deps=None, checkpointer=N
     # supervisor：工具集 = 旧集合去掉工具版 call_triage_agent，换成同名 handoff
     # （同名 ⇒ SUPERVISOR_SYSTEM_PROMPT 一字不改即可复用）
     tools = (
-        [save_memory, search_memory, search_past_diagnoses]
+        [save_memory, search_memory, *HISTORY_TOOLS]
         + [t for t in WORKER_TOOLS if t.name != "call_triage_agent"]
         + [call_triage_agent]
     )
     supervisor = assemble_supervisor(llm, tools, checkpointer=None, store=None)
 
     async def _triage_done(state: OrchestratorState) -> dict:
-        """诊断结束（收敛/退出/安全终止）→ 清粘性标记，控制权回 supervisor。"""
-        logger.info("[ORCH] triage_done 结论回合交回 supervisor")
+        """结束本次诊断，下一条新任务重新路由。"""
+        logger.info("[ORCH] triage_done 清理活跃任务")
         return {"active_task": None}
 
     def _entry_router(state: OrchestratorState) -> str:
@@ -140,9 +184,16 @@ async def build_orchestrator_agent(*, llm=None, triage_deps=None, checkpointer=N
     })
     graph.add_edge("supervisor", END)
     graph.add_edge("triage", "triage_done")
-    # 结论回合由 supervisor 收尾：结论已在共享消息历史里，
-    # 它按工作原则 2 展示结论 + 三个操作选项（与旧行为一致）
-    graph.add_edge("triage_done", "supervisor")
+
+    def _after_triage(state: OrchestratorState):
+        # The case node already published its canonical suggestion. Asking the
+        # model to present it can trigger a second handoff on the same turn.
+        scope = state.get("task_scope") or {}
+        return "done" if scope.get("case_id") else "legacy_wrap_up"
+
+    graph.add_conditional_edges(
+        "triage_done", _after_triage, {"done": END, "legacy_wrap_up": "supervisor"}
+    )
 
     return graph.compile(checkpointer=checkpointer, store=store)
 
@@ -168,11 +219,9 @@ async def _default_memory_backend():
     )
     await checkpointer.asetup()
 
-    from langchain_community.embeddings import DashScopeEmbeddings
+    from src.agents.model_provider import build_embeddings
     milvus_alias = await asyncio.to_thread(get_milvus_client_alias)
-    embedding_model = DashScopeEmbeddings(
-        model="text-embedding-v3", dashscope_api_key=settings.DASHSCOPE_API_KEY,
-    )
+    embedding_model = build_embeddings(settings)
     store = MilvusStore(alias=milvus_alias, embeddings=embedding_model, dims=1024)
     return checkpointer, store
 

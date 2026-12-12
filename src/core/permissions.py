@@ -72,3 +72,11 @@ def build_issue_filters(ctx: "UserContext") -> Sequence[ColumnElement[bool]]:
         return [sa.false()]
 
     return [rule(ctx)]
+
+
+async def visible_issue(db, ctx, *, issue_id=None, issue_no=None):
+    """Resolve one issue using the same SQL row predicate as the issue list."""
+    if (issue_id is None) == (issue_no is None):
+        raise ValueError("exactly one issue identifier is required")
+    key = AlmIssue.id == issue_id if issue_id is not None else AlmIssue.issue_no == issue_no
+    return await db.scalar(sa.select(AlmIssue).where(key, *build_issue_filters(ctx)))

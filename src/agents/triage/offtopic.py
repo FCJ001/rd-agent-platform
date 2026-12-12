@@ -72,13 +72,12 @@ def _parse_verdict(raw: str) -> str:
 
 async def _judge_with_llm(question: str, message: str) -> str:
     """小模型裁决。★ 测试通过 monkeypatch 本函数注入确定性结果。"""
-    from langchain_openai import ChatOpenAI
+    from src.agents.model_provider import ChatOpenAI, chat_options
 
     settings = get_settings()
     llm = ChatOpenAI(
         model=settings.SIDE_ASSISTANT_MODEL,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.BASE_URL_CHAT,
+        **chat_options(settings),
         temperature=0,
         timeout=5,       # 判定在用户请求路径上：宁可误判为 answer 也不能吊着
         max_tokens=16,

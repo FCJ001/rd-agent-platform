@@ -150,9 +150,11 @@ def seed() -> None:
         ("admin", "TRUE", (), 24),
     ]
     logger.info("—— 行过滤期望值自校验 ——")
+    fixture_numbers = [row[0] for row in ISSUES]
     counts, ok = [], True
     for label, where, params, expect in checks:
-        cur.execute(f"SELECT count(*) FROM alm_issues WHERE {where}", params)
+        cur.execute(f"SELECT count(*) FROM alm_issues WHERE issue_no = ANY(%s) AND ({where})",
+                    (fixture_numbers, *params))
         got = cur.fetchone()[0]
         flag = "PASS" if got == expect else "FAIL"
         ok = ok and got == expect
@@ -167,7 +169,8 @@ def seed() -> None:
 
     # 反例：这两个域没有问题单，工程师应该什么都看不到
     for eng_domain in ("热管理域", "整车控制域"):
-        cur.execute("SELECT count(*) FROM alm_issues WHERE owner_domain_id = %s", (domain_ids[eng_domain],))
+        cur.execute("SELECT count(*) FROM alm_issues WHERE issue_no = ANY(%s) AND owner_domain_id = %s",
+                    (fixture_numbers, domain_ids[eng_domain]))
         got = cur.fetchone()[0]
         flag = "PASS" if got == 0 else "FAIL"
         ok = ok and got == 0

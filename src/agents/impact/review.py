@@ -8,17 +8,10 @@ from langchain_openai import ChatOpenAI
 from src.agents.impact.prompts import PARSE_CHANGE_PROMPT, IMPACT_REPORT_PROMPT
 from src.core.config import get_settings
 
-settings = get_settings()
-
 
 def _get_llm() -> ChatOpenAI:
-    return ChatOpenAI(
-        model=settings.CHAT_MODEL,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.BASE_URL_CHAT,
-        temperature=0.3,
-        timeout=30,
-    )
+    from src.agents.llm_factory import build_chat_model
+    return build_chat_model(temperature=0.3, timeout=30)
 
 
 def _parse_llm_json(response) -> dict:

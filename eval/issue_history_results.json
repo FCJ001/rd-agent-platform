@@ -1,0 +1,125 @@
+{
+  "synthetic": true,
+  "indexed": 1536,
+  "classes": 26,
+  "metrics": {
+    "all": {
+      "queries": 208,
+      "hit_at_1": 0.8798,
+      "hit_at_5": 0.9135,
+      "mrr_at_5": 0.8966
+    },
+    "with_dtc": {
+      "queries": 104,
+      "hit_at_1": 1.0,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 1.0
+    },
+    "without_dtc": {
+      "queries": 104,
+      "hit_at_1": 0.7596,
+      "hit_at_5": 0.8269,
+      "mrr_at_5": 0.7933
+    },
+    "blackout": {
+      "queries": 64,
+      "hit_at_1": 0.8906,
+      "hit_at_5": 1.0,
+      "mrr_at_5": 0.9453
+    }
+  },
+  "negatives": 8,
+  "negative_false_hits": [],
+  "misses": [
+    {
+      "expected": "I01",
+      "query": "新一轮路测发现叫了车载助手也没回应，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "I02",
+      "query": "新一轮路测发现点导航按钮没有反馈，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "I03",
+      "query": "新一轮路测发现驾驶辅助报黄灯，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "I04",
+      "query": "新一轮路测发现巡航时跟车不稳，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "I05",
+      "query": "新一轮路测发现App控制车门转圈，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "I06",
+      "query": "新一轮路测发现客户端一直显示昨天的里程，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "I07",
+      "query": "新一轮路测发现在线更新没有完成，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "I08",
+      "query": "新一轮路测发现车端版本和后台对不上，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E01",
+      "query": "新一轮路测发现剩余电量上下乱跑，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E02",
+      "query": "新一轮路测发现充满后预计里程比之前少，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E03",
+      "query": "新一轮路测发现起步给电时车身发颤，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E04",
+      "query": "新一轮路测发现松电门后听到高频声，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E05",
+      "query": "新一轮路测发现充到一半便结束，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E06",
+      "query": "新一轮路测发现补能耗时翻倍，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E07",
+      "query": "新一轮路测发现开了很久也没有冷风，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E08",
+      "query": "新一轮路测发现设定没变风温来回变，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E09",
+      "query": "新一轮路测发现松开电门减速感不明显，有类似记录吗",
+      "returned": []
+    },
+    {
+      "expected": "E10",
+      "query": "新一轮路测发现运动模式选不上，有类似记录吗",
+      "returned": []
+    }
+  ]
+}

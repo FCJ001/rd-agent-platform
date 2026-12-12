@@ -7,7 +7,7 @@ from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
 from src.agents.tools.bi_mcp_bridge import bi_query_via_mcp
-from src.agents.tools.injection_guard import wrap_untrusted
+from src.agents.tools.injection_guard import Untrusted, untrusted_results
 from src.core.config import get_settings
 from src.core.deps import UserContext
 from src.core.logger import logger
@@ -86,6 +86,7 @@ def _unwrap(data: dict) -> dict:
 
 
 @tool
+@untrusted_results
 async def call_knowledge_agent(message: str, runtime: ToolRuntime[UserContext]) -> str:
     """搜索研发知识库，查找技术文档、规范标准、历史解决方案。
     适用场景：用户询问技术参数、标准规范、设计文档、竞品信息时。
@@ -114,11 +115,12 @@ async def call_knowledge_agent(message: str, runtime: ToolRuntime[UserContext]) 
     if channels:
         lines.append(f"\n检索通道：{'、'.join(channels)}")
 
-    # 远端返回不可信：定界包裹后再进 Supervisor 上下文（注入防护）
-    return wrap_untrusted("knowledge_svc", "\n".join(lines))
+    # 远端返回不可信：返回 Untrusted 标记，出口统一包裹（错误文案是本服务生成的，不包）
+    return Untrusted("knowledge_svc", "\n".join(lines))
 
 
 @tool
+@untrusted_results
 async def call_operation_agent(message: str, runtime: ToolRuntime[UserContext]) -> str:
     """查询运营/BI 数据，生成统计报表和图表。
     适用场景：用户询问统计数据、趋势分析、质量报表时。
@@ -132,7 +134,7 @@ async def call_operation_agent(message: str, runtime: ToolRuntime[UserContext]) 
 
     body = {
         "question": message,
-        "session_id": f"{ctx.user_id}:{ctx.session_id}",
+        "session_id": ctx.thread_key(ctx.session_id),
         # 只取 SQL 查出的数据/摘要；图表由 BI 前端页直连 rd-chatBI 渲染
         "with_chart": False,
     }
@@ -169,8 +171,8 @@ async def call_operation_agent(message: str, runtime: ToolRuntime[UserContext]) 
     if sql:
         lines.append(f"\n*查询 SQL：{sql}*")
 
-    # BI 数据来自远端：定界包裹（注入防护；错误文案是本服务生成的，不包）
-    return wrap_untrusted("chatbi", "\n".join(lines))
+    # BI 数据来自远端：返回 Untrusted 标记，出口统一包裹（错误文案是本服务生成的，不包）
+    return Untrusted("chatbi", "\n".join(lines))
 
 
 REMOTE_TOOLS = [call_knowledge_agent, call_operation_agent]

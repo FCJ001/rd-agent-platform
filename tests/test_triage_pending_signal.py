@@ -33,7 +33,7 @@ def client(monkeypatch):
     """旁路回合的假装配：图不碰、锁/限流直通。"""
     from src.main import app
 
-    async def fake_agent():
+    async def fake_agent(*args, **kwargs):
         return _StubAgent()
 
     @asynccontextmanager
@@ -43,7 +43,7 @@ def client(monkeypatch):
     async def fake_route(agent, config, message, ctx):
         return "bypass", "旁路回答\n\n---\n\n我们接着刚才的诊断 —— 追问Q"
 
-    monkeypatch.setattr(chat_mod, "get_supervisor_agent", fake_agent)
+    monkeypatch.setattr(chat_mod, "_get_chat_agent", fake_agent)
     monkeypatch.setattr(chat_mod, "_chat_turn_lock", null_lock)
     monkeypatch.setattr(chat_mod, "_route_turn", fake_route)
 

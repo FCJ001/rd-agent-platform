@@ -4,10 +4,10 @@ import asyncio
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import SummarizationMiddleware
-from langchain_openai import ChatOpenAI
+from src.agents.model_provider import ChatOpenAI, chat_options
 from langgraph.checkpoint.redis import AsyncRedisSaver
 
-from src.agents.tools.history_tools import search_past_diagnoses
+from src.agents.tools.history_tools import HISTORY_TOOLS
 from src.agents.tools.store_tools import save_memory, search_memory
 from src.agents.tools.worker_tools import WORKER_TOOLS
 from src.agents.tools.tool_call_repair import ToolCallRepairMiddleware
@@ -18,6 +18,10 @@ from src.infra.milvus_store import MilvusStore
 from src.infra.redis_cache import get_checkpointer_redis
 
 settings = get_settings()
+
+# prompt 版本号：改动 SUPERVISOR_SYSTEM_PROMPT 必须同步 bump（改内容不 bump
+# = 线上 trace 无法区分新旧 prompt 的路由质量）。进 ai_trace.prompt_version。
+SUPERVISOR_PROMPT_VERSION = "2026-12-07.1"
 
 
 SUPERVISOR_SYSTEM_PROMPT = """你是汽车研发领域的智能总助手，服务于整车研发 ALM（应用生命周期管理）平台。
@@ -73,8 +77,10 @@ SUPERVISOR_SYSTEM_PROMPT = """你是汽车研发领域的智能总助手，服�
 
 ## 记忆与历史结论（两者分工不同，别混用）
 
-- **search_memory**：检索**关于人和车的事实** —— 车型、更换记录、使用环境、偏好
-- **save_memory**：保存上述**事实**。★ 不要用它存诊断结论（根因/现象/置信度）
+- **search_memory**：读取当前员工的报告展示顺序和详略偏好
+- **save_memory**：仅在员工明确要求记住展示偏好时保存。车辆和案件事实只写入相应案件
+- **search_resolved_issues**：用户明确查询历史工单、相似案例、已验证修复时调用，传入现象及已知条件。
+  回答引用命中的工单号，标明合成样例或人工审核来源。历史经验仅供参考，当前案件的事实和结论必须另行核实。
 - **search_past_diagnoses**：检索**历史诊断结论**（别人诊断过的根因也能拿到）
   - 用户问「上次那个问题怎么解决的」「以前有没有遇到过」时用它
   - 默认查本人（scope=mine）；问「有没有人遇到过」用 scope=line（本业务线共享，
@@ -83,7 +89,7 @@ SUPERVISOR_SYSTEM_PROMPT = """你是汽车研发领域的智能总助手，服�
 
 ## 工作原则
 
-1. **每次收到用户消息，必须先调用 search_memory** 检索该用户/车辆的事实记录，再决定下一步。
+1. **每次收到用户消息，必须先调用 search_memory** 读取本人的展示偏好，再决定下一步。
 2. 用户描述新故障现象时 → 先 search_memory → 再 search_past_diagnoses（看有没有现成结论）
    → 再 call_dedup_check 检查重复 → 再 call_triage_agent。诊断收敛后，**主动列出三个操作选项供用户选择**：
 	   - 生成建单草稿（call_create_issue）：展示草稿请用户确认，用户同意后再 call_confirm_issue 正式提交。
@@ -95,7 +101,7 @@ SUPERVISOR_SYSTEM_PROMPT = """你是汽车研发领域的智能总助手，服�
    → 用 **search_past_diagnoses** 查历史诊断结论（不是 search_memory），命中则告知结论与根因，
    并询问是否需要重新诊断。返回文本若标注「尚未经人工复核」，转述时必须保留这个限定。
 4. 诊断完成后 → **不要**用 save_memory 保存诊断结论（结论已由系统自动沉淀到知识库，
-   可被同项目其他人复用）。只在有关于人/车的新事实时才调用 save_memory。然后列出操作选项（见原则 2）。
+   可被同项目其他人复用）。员工明确要求保存展示偏好时才调用 save_memory。然后列出操作选项（见原则 2）。
 5. 用户提到具体问题单号（如 ISS-xxx）→ call_link_issue 关联该单 → call_triage_agent 诊断。
 6. 传递消息规则：message 参数原样传递用户输入，不要改写。
    （例外：search_past_diagnoses 的 phenomena 要传现象关键词，不是原句）
@@ -127,16 +133,15 @@ async def create_supervisor_agent():
     await checkpointer.asetup()
 
     # Milvus Store（长期记忆）；connect 是同步网络调用，丢线程池
-    from langchain_community.embeddings import DashScopeEmbeddings
+    from src.agents.model_provider import build_embeddings
     milvus_alias = await asyncio.to_thread(get_milvus_client_alias)
-    embedding_model = DashScopeEmbeddings(model="text-embedding-v3", dashscope_api_key=settings.DASHSCOPE_API_KEY)
+    embedding_model = build_embeddings(settings)
     store = MilvusStore(alias=milvus_alias, embeddings=embedding_model, dims=1024)
 
-    # LLM（使用 DashScope qwen-max，与分诊 LLM 一致）
+    # 主 Agent 与分诊抽取共用供应商配置。
     llm = ChatOpenAI(
         model=settings.CHAT_MODEL,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.BASE_URL_CHAT,
+        **chat_options(settings),
         temperature=0.7,
         timeout=60,
     )
@@ -150,7 +155,7 @@ def get_supervisor_toolset():
     L0 路由评测（eval/run_routing_eval.py）用同一份集合构建探针 ——
     工具签名/描述与线上一致，改工具这里自动跟着变，评测永不脱锚。
     """
-    return [save_memory, search_memory, search_past_diagnoses] + WORKER_TOOLS
+    return [save_memory, search_memory, *HISTORY_TOOLS] + WORKER_TOOLS
 
 
 def assemble_supervisor(llm, tools, checkpointer=None, store=None):

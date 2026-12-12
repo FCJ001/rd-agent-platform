@@ -329,9 +329,27 @@ active_task 有值时，每条消息先过 interrupt_guard：
 | **P3 规模** | ⑭ 诊断前检索并行 fan-out ⑮ 多故障分叉诊断（能力边界内的 V2）⑯ Temporal 式 durable（仅当会话跨天/跨人协作成为真实需求时评估） | — |
 
 **明确不做**（记录否决理由，防翻烧饼）：
-- 迁移 OpenAI Agents SDK / AutoGen / CrewAI / MetaGPT：重写成本 > 收益，checkpointer/interrupt/闸门/eval 全部既有资产作废。
+- 迁移 OpenAI Agents SDK / AutoGen / CrewAI / MetaGPT：重写成本 > 收益，checkpointer/interrupt/闸门/eval 全部既有资产作废。（2026-09 佐证：AutoGen 已被并入 Microsoft Agent Framework，1.0 于 2026-08 到 RC —— 此时迁移等于押注一个刚合并的新框架。）
 - 全工具 agent 化：单轮能力 agent 化只增加路由面积与 token（15x 参照），无能力增益。
 - 消息队列化 agent 通信：单大脑场景没有多 agent 间通信需求。
+
+---
+
+## 7.1 AutoGen/CrewAI 机制借鉴落地（2026-09-28）
+
+对 §5 对照结论的执行：**借机制、不借框架**。九项全部落地，测试 312 绿：
+
+| # | 借鉴来源 | 落地内容 | 位置 |
+|---|---------|---------|------|
+| P0-③ | AutoGen intervention handlers（消息边界统一拦截） | 注入防护收口为工具返回值干预层：工具体返回 `Untrusted(src, text)` 标记，`@untrusted_results` 出口统一包裹；本服务文案不定界的语义保持；静态门禁强制每个新工具声明信任策略（挂装饰器或登记 LOCAL_RESULT_TOOLS）。补齐此前裸奔的判重明细/历史结论/长期记忆三个外部内容路径 | `tools/injection_guard.py`、`tests/test_tool_result_guard.py` |
+| P0-① | AutoGen 0.4 OTel-first / Langtrace | trace v2：`ai_trace` 表（迁移 g9a0b1c2d3e4）+ `src/core/trace.py` 统一 sink（日志行 + 落库双写，后续 Langfuse/OTel 在此加 sink）；字段补 message（脱敏 500 截断）/ 工具序列 / model / prompt 版本号（SUPERVISOR_PROMPT_VERSION、TRIAGE_PROMPTS_VERSION） | `core/trace.py`、`routers/chat.py`、`tests/test_trace_sink.py` |
+| P0-② | CrewAI `test -n` / `replay` | 实况评测 `--runs N`：门禁判均值、输出案例 n/N 计数与 flaky 清单（§4.5 药方落地）；`eval/harvest_routing_cases.py` 从 ai_trace 采样真实消息回填 L0（回归快照标注 + needs_review 人审合入） | `eval/run_eval.py`、`eval/harvest_routing_cases.py` |
+| P1-④ | CrewAI task guardrail | 校验失败→带反馈重试一次→耗尽才降级，泛化为 `agents/guardrail.py`；接入分诊节点②⑤与报告解析（此前 JSON 解析失败直接静默降级，可修复失误被当能力缺失）；三份 `_parse_llm_json` 拷贝合一 | `agents/guardrail.py`、`triage/graph.py`、`report/parser.py` |
+| P1-⑤ | AgentChat events / CrewAI step_callback | SSE 步骤级事件：`stream_mode=["messages","updates"]` 双模式流，token 帧之间穿插 `{"type":"step"}` 节点完成帧（意图路由→故障诊断），前端 readSSE 增加 onStep 分发（未知类型原本就静默忽略，零破坏） | `routers/chat.py::_stream_turn_frames`、`tests/test_sse_step_events.py` |
+| P1-⑥ | AutoGen robust client / LiteLLM 路由 | 模型降级链：`ChatOpenAIWithFallback`（仍是 BaseChatModel，create_agent 兼容），超时/限流/连接/5xx 自动切 qwen-flash；★ 结论节点独立 `llm_conclude` 不降级（TriageDeps 新增字段，旧构造方回退 llm_chat 兼容）；4xx 不降级直接暴露配置问题 | `agents/llm_factory.py`、`tests/test_model_fallback.py` |
+| P2-⑧ | feature-flag 惯例 + 租户公平性 | 单图化灰度升级为百分比放量：`SUBGRAPH_TRIAGE_ROLLOUT_PERCENT` 按用户 sha256 稳定分桶（同用户恒定同路径、放量单调不踢人）；限流加业务线维度租户桶（单线脚本吃不光全局限额） | `chat.py::_use_subgraph`、`core/rate_limit.py`、`tests/test_canary_rollout.py` |
+| P2-⑨ | AutoGen CancellationToken 思想 | `POST /api/v1/chat/cancel`：回合任务登记 + Redis pub/sub 跨 worker 分发 cancel（复用锁 fencing 已验证的清理路径；thread_id 以认证身份开头，只能取消自己的会话）；订阅器常驻重连 | `routers/chat.py`、`tests/test_cancel_and_outbox.py` |
+| P2-⑦ | durable task queue（AutoGen 分布式运行式的最小替代） | webhook 自动分诊改 Redis Stream outbox：先 XADD 再回 200，消费组 + XACK + 启动期 XAUTOCLAIM 恢复孤儿 pending；done SET 按 issue_no 幂等；Redis 不可用降级回 create_task | `routers/webhook.py`、`tests/test_cancel_and_outbox.py` |
 
 ---
 

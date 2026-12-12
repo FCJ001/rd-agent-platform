@@ -30,7 +30,9 @@ import asyncio
 import hashlib
 import hmac
 import json
+import os
 import time
+import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Request
@@ -145,7 +147,9 @@ def _verify_signature(request: Request, raw_body: bytes) -> None:
 
 
 # ---------------------------------------------------------
-# 后台分诊任务：强引用持有，防止 create_task 的任务被 GC 掉
+# 进程内后台任务登记：强引用持有，防止 create_task 的任务被 GC 掉。
+# （自动分诊主路径已改走 Redis Stream outbox；这里只兜底 Redis 不可用
+# 时的降级执行 —— 见 enqueue_auto_triage 的 fallback 分支。）
 # ---------------------------------------------------------
 _background_tasks: set[asyncio.Task] = set()
 
@@ -292,13 +296,9 @@ async def consume_alm_event(
         f"→ {table}.{key_col} ({len(columns)} 字段)"
     )
 
-    # ---- ③ issue.created → 后台触发分诊 ----
+    # ---- ③ issue.created → 自动分诊 outbox（Redis Stream，重启不丢）----
     if event.entity_type == "alm_issues" and event.event_type == "issue.created":
-        logger.info(f"[EVENT] 触发分诊 issue={event.entity_id}")
-        # 不阻塞 webhook 响应；持强引用防任务被 GC
-        task = asyncio.create_task(_auto_triage_new_issue(event.entity_id, data))
-        _background_tasks.add(task)
-        task.add_done_callback(_background_tasks.discard)
+        await enqueue_auto_triage(event.entity_id, data)
 
     return ResponseSchema(
         code=200,
@@ -307,19 +307,138 @@ async def consume_alm_event(
     )
 
 
+# ---------------------------------------------------------
+# 自动分诊 outbox：Redis Stream 持久化 + 消费组
+#
+# 为什么不再用 create_task：进程重启/发布时在跑的自动分诊任务直接蒸发，
+# 而 webhook 已经给平台回了 200 —— 事件看起来消费成功，诊断永远不出。
+# Stream outbox 让任务先落 Redis（先入队再回 200），消费循环重启后
+# 从 pending 里恢复，至少处理一次（at-least-once）。
+#
+# 幂等：以 issue_no 记 done SET —— 重复投递/崩溃恢复重放只诊断一次
+# （_auto_triage_new_issue 每次跑都会新增一行 ai_triage_results，不去重
+# 会把重复结论灌进反馈闭环的统计样本）。
+# 失败语义与旧实现一致：诊断失败只记日志不重试（done 先置位）。
+# ---------------------------------------------------------
+
+AUTO_TRIAGE_STREAM = "webhook:auto_triage"
+AUTO_TRIAGE_GROUP = "auto-triage"
+# 崩溃恢复的 pending 认领阈值：空闲超过 60s 的 pending 视为孤儿
+AUTO_TRIAGE_CLAIM_IDLE_MS = 60_000
+AUTO_TRIAGE_DONE_TTL_SECONDS = 7 * 24 * 3600
+
+
+async def enqueue_auto_triage(issue_no: str, data: dict) -> None:
+    """自动分诊入队；Redis 不可用时降级为进程内 create_task（不比原来差）。"""
+    try:
+        from src.infra.redis_cache import get_redis_client
+        client = await get_redis_client()
+        await client.xadd(
+            AUTO_TRIAGE_STREAM,
+            {"issue_no": issue_no, "data": json.dumps(data, ensure_ascii=False, default=str)},
+        )
+        logger.info(f"[AUTO-TRIAGE] 已入队 issue={issue_no}")
+    except Exception as e:
+        logger.warning(f"[AUTO-TRIAGE] outbox 入队失败，降级进程内执行 issue={issue_no}: {e}")
+        task = asyncio.create_task(_auto_triage_new_issue(issue_no, data))
+        _background_tasks.add(task)
+        task.add_done_callback(_background_tasks.discard)
+
+
+def _decode_field(v) -> str:
+    return v.decode("utf-8", "replace") if isinstance(v, bytes) else (v or "")
+
+
+async def _process_outbox_entry(client, issue_no: str, data_json: str) -> None:
+    """处理一条 outbox 消息：幂等去重后执行自动分诊。"""
+    try:
+        done = await client.sadd("webhook:auto_triage:done", issue_no)
+        await client.expire("webhook:auto_triage:done", AUTO_TRIAGE_DONE_TTL_SECONDS)
+        if done == 0:
+            logger.info(f"[AUTO-TRIAGE] 重复投递，跳过 issue={issue_no}")
+            return
+        data = json.loads(data_json) if data_json else {}
+        await _auto_triage_new_issue(issue_no, data)
+    except Exception as e:
+        # 消费侧兜底：单条消息异常不让消费循环死掉（下一条照常处理）
+        logger.warning(f"[AUTO-TRIAGE] 消息处理失败 issue={issue_no}: {e}")
+
+
+async def _reclaim_pending(client, consumer: str) -> None:
+    """认领孤儿 pending（消费者崩溃遗留），恢复后立即处理。"""
+    try:
+        # xautoclaim 返回 (next_cursor, messages[, deleted])，redis-py 版本差异取前两项
+        result = await client.xautoclaim(
+            AUTO_TRIAGE_STREAM, AUTO_TRIAGE_GROUP, consumer,
+            min_idle_time=AUTO_TRIAGE_CLAIM_IDLE_MS, start_id="0-0",
+        )
+        messages = result[1] if len(result) > 1 else []
+        for msg_id, fields in messages:
+            await _process_outbox_entry(
+                client, _decode_field(fields.get("issue_no")),
+                _decode_field(fields.get("data")),
+            )
+            await client.xack(AUTO_TRIAGE_STREAM, AUTO_TRIAGE_GROUP, msg_id)
+        if messages:
+            logger.info(f"[AUTO-TRIAGE] 恢复孤儿 pending {len(messages)} 条")
+    except Exception as e:
+        logger.warning(f"[AUTO-TRIAGE] pending 恢复失败（下轮循环再试）: {e}")
+
+
+async def auto_triage_consumer_loop() -> None:
+    """outbox 消费循环（main lifespan 启动；崩溃自动重连）。
+
+    消费组 + XACK：处理完才确认；BLOCK 读空闲时不空转 CPU。
+    """
+    consumer = f"worker-{os.getpid()}-{uuid.uuid4().hex[:6]}"
+    while True:
+        try:
+            from src.infra.redis_cache import get_redis_client
+            client = await get_redis_client()
+            try:
+                await client.xgroup_create(
+                    AUTO_TRIAGE_STREAM, AUTO_TRIAGE_GROUP, id="0", mkstream=True,
+                )
+            except Exception as e:
+                if "BUSYGROUP" not in str(e):
+                    raise
+            await _reclaim_pending(client, consumer)
+            while True:
+                entries = await client.xreadgroup(
+                    AUTO_TRIAGE_GROUP, consumer,
+                    {AUTO_TRIAGE_STREAM: ">"},
+                    count=5, block=2000,  # keep below the shared Redis socket timeout
+                )
+                for _stream, messages in entries:
+                    for msg_id, fields in messages:
+                        await _process_outbox_entry(
+                            client, _decode_field(fields.get("issue_no")),
+                            _decode_field(fields.get("data")),
+                        )
+                        await client.xack(AUTO_TRIAGE_STREAM, AUTO_TRIAGE_GROUP, msg_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.warning(f"[AUTO-TRIAGE] 消费循环异常（5s 后重建）: {e}")
+            await asyncio.sleep(5)
+
+
 async def _auto_triage_new_issue(issue_no: str, data: dict) -> None:
     """
-    新问题单创建后自动执行分诊。
-    开发期直接在 webhook 里调用，生产环境可改为 Celery/MQ 异步任务。
+    新问题单创建后自动执行分诊（由 outbox 消费循环 / 降级 create_task 调起）。
     """
     import uuid
 
     try:
-        from src.agents.triage.graph import run_triage, TriageDeps, _get_llm_json, _get_llm_chat
+        from src.agents.triage.graph import run_triage, TriageDeps, _get_llm_json, _get_llm_chat, _get_llm_conclude
 
         llm_json = _get_llm_json()
         llm_chat = _get_llm_chat()
-        deps = TriageDeps(llm_json=llm_json, llm_chat=llm_chat, db_session_factory=session_scope)
+        deps = TriageDeps(
+            llm_json=llm_json, llm_chat=llm_chat,
+            llm_conclude=_get_llm_conclude(),
+            db_session_factory=session_scope,
+        )
 
         thread_id = f"auto:{issue_no}:{uuid.uuid4().hex[:6]}"
         # ★ 进 LLM 前打码：description 可能带完整 VIN/手机号，也是注入面

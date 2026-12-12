@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from src.api.routers import chat, feedback, issues, triage, webhook
+from src.api.routers import account, cases, chat, feedback, handoffs, issue_reviews, issues, triage, webhook
 from src.core.base_schema import ResponseSchema
 from src.core.config import get_settings
 from src.core.exceptions import register_exception_handlers
@@ -43,7 +43,20 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"Neo4j 预热失败（degraded 启动）: {e}")
 
+    # 后台常驻任务：chat 回合取消订阅（跨 worker pub/sub 分发）+
+    # webhook 自动分诊 outbox 消费（Redis Stream，重启不丢）
+    from src.api.routers.chat import cancel_subscriber_loop
+    from src.api.routers.webhook import auto_triage_consumer_loop
+    background_loops = [
+        asyncio.create_task(cancel_subscriber_loop(), name="chat-cancel-subscriber"),
+        asyncio.create_task(auto_triage_consumer_loop(), name="auto-triage-consumer"),
+    ]
+
     yield
+
+    for t in background_loops:
+        t.cancel()
+    await asyncio.gather(*background_loops, return_exceptions=True)
 
     # shutdown：显式归还外部连接（之前什么都不关，靠进程退出兜底）
     try:
@@ -85,8 +98,12 @@ app.add_middleware(
 app.add_middleware(TraceLoggingMiddleware)
 register_exception_handlers(app)
 
+app.include_router(account.router)
 app.include_router(chat.router)
+app.include_router(cases.router)
+app.include_router(handoffs.router)
 app.include_router(issues.router)
+app.include_router(issue_reviews.router)
 app.include_router(triage.router)
 app.include_router(feedback.router)
 app.include_router(webhook.router)
@@ -97,6 +114,16 @@ STATIC_DIR = Path(__file__).parent / "static"
 @app.get("/")
 async def index():
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/static/issue_reviews.js")
+async def issue_review_script():
+    return FileResponse(STATIC_DIR / "issue_reviews.js", media_type="text/javascript")
+
+
+@app.get("/static/issue_history.js")
+async def issue_history_script():
+    return FileResponse(STATIC_DIR / "issue_history.js", media_type="text/javascript")
 
 
 @app.get("/health")

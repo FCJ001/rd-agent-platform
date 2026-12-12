@@ -2,6 +2,12 @@
  "description": "L0 路由评测：消息 → 工具选择。改 supervisor prompt / 加删工具后必跑（python eval/run_routing_eval.py）。断言语义：expect_tools 任一命中【被调用集合】即过（业务工具集合剔除 search_memory/save_memory 记忆前奏，允许合法链式调用如 历史→判重→分诊）；expect_not 中任何一个被调用即失败；expect_none_business=true 断言不调用任何业务工具。",
  "cases": [
   {
+   "id": "L0-history-closed",
+   "message": "查一下中控屏黑屏、音乐还在播放的相似历史工单，给我已验证的解决方案和单号",
+   "expect_tools": ["search_resolved_issues"],
+   "expect_not": ["call_triage_agent", "call_create_issue"]
+  },
+  {
    "id": "L0-01",
    "message": "车机中控屏黑屏，高速上出现过两次",
    "expect_tools": [

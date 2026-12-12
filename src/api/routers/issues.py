@@ -11,7 +11,7 @@
 #   curl -H "X-User-Id: 14" .../api/v1/issues   → admin           24 条
 # ============================================================
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +20,7 @@ from src.core.base_schema import PageResult, ResponseSchema
 from src.core.deps import UserContext, get_current_user
 from src.core.exceptions import ERR_ISSUE_NOT_FOUND, BizException
 from src.core.logger import logger
-from src.core.permissions import build_issue_filters
+from src.core.permissions import build_issue_filters, visible_issue
 from src.infra.db import get_db
 from src.modules.alm.model import AlmIssue
 
@@ -75,6 +75,21 @@ async def list_issues(
     )
 
 
+class HistoryQuery(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1, str_max_length=500, extra="forbid")
+    query: str
+
+
+@router.post("/history/search")
+async def search_resolved(req: HistoryQuery, ctx: UserContext = Depends(get_current_user)):
+    from src.agents.issue_history import authorized, search_history
+    from src.utils.mask import mask_free_text
+
+    if not authorized(ctx):
+        raise HTTPException(403, "当前员工无权查阅工程闭环记录")
+    return ResponseSchema(data=await search_history(ctx, mask_free_text(req.query)))
+
+
 @router.get("/{issue_id}", response_model=ResponseSchema[IssueOut])
 async def get_issue(
     issue_id: int,
@@ -87,8 +102,7 @@ async def get_issue(
       列表里看不到别人的单，但把 URL 里的 id 改一改照样能拿到。
       看不见的单一律报"不存在"，不报"无权限" —— 后者等于确认了这个 id 存在。
     """
-    repo = BaseRepository(AlmIssue, db)
-    issue = await repo.get_by_id(issue_id, filters=build_issue_filters(ctx))
+    issue = await visible_issue(db, ctx, issue_id=issue_id)
     if issue is None:
         raise BizException(f"问题单不存在或无权访问：id={issue_id}", ERR_ISSUE_NOT_FOUND)
     return ResponseSchema(data=IssueOut.model_validate(issue))

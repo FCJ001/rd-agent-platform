@@ -25,6 +25,9 @@ from src.core.config import get_settings
 # import * 加 noqa 的理由：这是「有副作用的导入」，目的是执行模块顶层
 # 代码让 model 注册，不是为了用里面的名字。
 # ============================================================
+from src.modules.alm.handoff_model import AiDraftHandoff  # noqa: F401,E402
+from src.modules.alm.issue_knowledge import IssueKnowledge  # noqa: F401,E402
+from src.modules.alm.issue_review import IssueReview  # noqa: F401,E402
 from src.modules.alm.model import *   # noqa: F401,F403,E402
 from src.modules.user.model import *  # noqa: F401,F403,E402
 

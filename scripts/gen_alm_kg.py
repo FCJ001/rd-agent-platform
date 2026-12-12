@@ -417,19 +417,18 @@ def _normalize_cause(raw: dict, domain_info: dict) -> dict:
 def expand_with_llm(all_causes: list[dict], target_per_domain: int = 7) -> list[dict]:
     """用 LLM 为每个责任域扩写根因。失败不阻断，返回已有数据。"""
     settings = get_settings()
-    if not settings.DASHSCOPE_API_KEY:
-        logger.warning("DASHSCOPE_API_KEY 未设置，跳过 LLM 扩写")
+    if not (settings.OPENCODE_API_KEY or settings.DASHSCOPE_API_KEY):
+        logger.warning("模型密钥未设置，跳过 LLM 扩写")
         return all_causes
 
-    from langchain_openai import ChatOpenAI
+    from src.agents.model_provider import ChatOpenAI, chat_options
 
     # ★ DashScope 的 OpenAI 兼容模式不完全支持 with_structured_output。
     #   用 JSON mode（response_format={"type": "json_object"}）替代，
     #   手工解析后用 pydantic 校验，与 structured_output 等价。
     llm = ChatOpenAI(
         model=settings.CHAT_MODEL,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.BASE_URL_CHAT,
+        **chat_options(settings),
         temperature=0.7,
         timeout=60,
         model_kwargs={"response_format": {"type": "json_object"}},

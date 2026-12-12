@@ -2,12 +2,15 @@
 
 from functools import lru_cache
 
-from src.agents.report.parser import analyze_report
+from src.agents.report.parser import analyze_report, analyze_report_structured
 from src.core.logger import logger
 
 
 class ReportAgent:
     """报告/日志解读 Agent。judge() 代码判阈值，LLM 翻译成人话。"""
+
+    async def analyze_structured(self, report_text: str, report_type: str) -> dict:
+        return await analyze_report_structured(report_text, report_type)
 
     async def analyze(self, report_text: str, report_type: str = "DTC扫描") -> str:
         """解析并解读一份报告，返回结构化解读。"""

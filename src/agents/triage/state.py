@@ -48,6 +48,8 @@ class TriageState(BaseModel):
     # 诊断发起人（users.id 的字符串形式）。落进 ai_triage_results.user_id，
     # 是「我上次的诊断」这个检索维度的依据，也是反馈接口的所有权来源
     user_id: str = ""
+    access_version: int = 1
+    owner_domain_id: int | None = None
     issue_id: int | None = None
     # 本次诊断落库后的 ai_triage_results.id。反馈回写用它精确定位这一行 ——
     # 同一会话里重复诊断会产生多行，没有它只能按「最新一行」猜。
@@ -78,3 +80,18 @@ class TriageState(BaseModel):
     phenomenon_vocabulary: str = Field(default="", description="已知现象名+别名列表，用于 LLM prompt")
     # 当前查看结论的人的角色，影响输出格式（engineer/business/aftersales/customer）
     viewer_role: str = Field(default="customer", description="查看者角色")
+
+
+class TriageSessionState(TriageState):
+    """会话子图状态 = 分诊引擎状态 + 与父图共享的编排键。
+
+    active_task / task_scope / messages 与父图（OrchestratorState）
+    同名同步：handoff 工具写入 task_scope，intake 读取初始化引擎字段；
+    分诊内部字段（confirmed/denied/round…）不进父图 —— 探针 P4 验证
+    子图节点二次进入时状态全新，上一场诊断不残留。
+    """
+
+    active_task: str | None = None
+    task_scope: dict = {}
+    case_view: dict = Field(default_factory=dict)
+    case_input: dict = Field(default_factory=dict)

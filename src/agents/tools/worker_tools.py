@@ -15,6 +15,7 @@ from langgraph.types import interrupt
 from src.agents.triage.graph import run_triage
 from src.agents.triage.gate import triage_gate
 from src.agents.triage.lock import ConversationBusyError, session_lock
+from src.agents.tools.injection_guard import Untrusted, untrusted_results
 from src.agents.triage.session_store import TriageSessionStore, is_triage_exit
 from src.agents.triage.state import TriagePhase
 from src.agents.workers.triage_agent import TriageAgent
@@ -109,7 +110,7 @@ async def call_triage_agent(message: str, runtime: ToolRuntime[UserContext]) -> 
     user_id = runtime.context.user_id
     session_id = runtime.context.session_id
     role = runtime.context.role
-    thread_id = f"{user_id}:{session_id}"
+    thread_id = runtime.context.thread_key(session_id)
     # 数据作用域：工程师/业务角色在 users.business_line 上挂所属线，其它角色
     # 可能为空 —— 为空时下游不做业务线过滤（会打警告），关联问题单后由单子的
     # 归属覆盖（见 node_load_issue）
@@ -119,7 +120,8 @@ async def call_triage_agent(message: str, runtime: ToolRuntime[UserContext]) -> 
         async with triage_gate():
             async with session_lock(thread_id):
                 return await _run_triage_turn(
-                    message, user_id, session_id, role, thread_id, business_line
+                    message, user_id, session_id, role, thread_id, business_line, runtime.context.owner_domain_id,
+                    runtime.context.access_version,
                 )
     except (TriageSystemBusyError, ConversationBusyError) as e:
         store = TriageSessionStore(get_checkpointer_redis())
@@ -127,7 +129,8 @@ async def call_triage_agent(message: str, runtime: ToolRuntime[UserContext]) -> 
 
 
 async def _run_triage_turn(
-    message: str, user_id, session_id, role, thread_id: str, business_line: str = "",
+    message: str, user_id, session_id, role, thread_id: str, business_line: str = "", owner_domain_id=None,
+    access_version: int = 1,
 ) -> str:
     # 先读会话状态再构造 Agent：下面的放弃分支不需要模型依赖，
     # 把 Redis 读放前面既省掉一次 LLM 客户端构造，也让该分支能脱离模型单测。
@@ -157,7 +160,7 @@ async def _run_triage_turn(
         reply, state = await run_triage(
             user_message=message, thread_id=thread_id, deps=deps,
             existing_state=None, viewer_role=role,
-            business_line=business_line, user_id=user_id,
+            business_line=business_line, user_id=user_id, owner_domain_id=owner_domain_id, access_version=access_version,
         )
         if state.phase in (TriagePhase.CONCLUDE, TriagePhase.END):
             return await _finish_triage(store, thread_id, reply)
@@ -180,7 +183,7 @@ async def _run_triage_turn(
         reply, state = await run_triage(
             user_message=answer, thread_id=thread_id, deps=deps,
             existing_state=state, viewer_role=role,
-            business_line=business_line, user_id=user_id,
+            business_line=business_line, user_id=user_id, owner_domain_id=owner_domain_id, access_version=access_version,
         )
         if state.phase in (TriagePhase.CONCLUDE, TriagePhase.END):
             return await _finish_triage(store, thread_id, reply)
@@ -197,6 +200,8 @@ async def call_impact_agent(message: str, runtime: ToolRuntime[UserContext]) -> 
         message: 变更描述或 CR 编号（原文传递）
     """
     from src.agents.workers.impact_agent import get_impact_agent
+    if not runtime or not runtime.context.business_line:
+        return "当前账号缺少业务线归属，无法查询变更影响。"
     agent = get_impact_agent()
     # 数据作用域：透传用户所属业务线，避免影响范围跨线聚合
     report = await agent.analyze(message, (runtime.context.business_line or "") if runtime else "")
@@ -222,10 +227,10 @@ async def call_impact_agent(message: str, runtime: ToolRuntime[UserContext]) -> 
         async with AsyncSessionLocal() as db:
             await db.execute(
                 text(
-                    "INSERT INTO ai_impact_analysis (user_id, session_id, raw_input, report_md, risk_level) "
-                    "VALUES (:uid, :sid, :input, :report, :risk)"
+                    "INSERT INTO ai_impact_analysis (user_id, access_version, session_id, raw_input, report_md, risk_level) "
+                    "VALUES (:uid, :version, :sid, :input, :report, :risk)"
                 ),
-                {"uid": user_id, "sid": session_id, "input": message, "report": report, "risk": risk},
+                {"uid": user_id, "version": runtime.context.access_version if runtime else 1, "sid": session_id, "input": message, "report": report, "risk": risk},
             )
             await db.commit()
     except Exception:
@@ -237,22 +242,50 @@ async def call_impact_agent(message: str, runtime: ToolRuntime[UserContext]) -> 
 
 
 @tool
+@untrusted_results
 async def call_report_agent(message: str, report_type: str = "DTC扫描", runtime: ToolRuntime[UserContext] = None) -> str:
     """解读车辆报告/日志（DTC扫描报告、台架测试报告、OTA回归测试报告等）。
     适用场景：工程师上传了检测报告需要解读、需要判断指标是否异常。
 
     Args:
-        message: 报告内容或报告摘要
+        message: 案件中请传已登记的报告编号（如 LOG-17），其他会话传报告原文
         report_type: 报告类型（DTC扫描/台架测试/OTA回归），可选
     """
     from src.agents.workers.report_agent import get_report_agent
     agent = get_report_agent()
-    result = await agent.analyze(message, report_type)
-    # 报告解读来自不可信的原始文本：定界包裹后再进 Supervisor 上下文（注入防护）
-    from src.agents.tools.injection_guard import wrap_untrusted
-    result = wrap_untrusted("report_agent", result)
+    ctx = runtime.context if runtime else None
+    if getattr(ctx, "case_id", None):
+        from fastapi import HTTPException
+        from src.agents.report.timing import describe_alignment
+        from src.modules.alm.case_store import ReportStepIncomplete, resolve_report, store_analysis
+        # Read only a registered version; a tool argument never becomes source evidence.
+        refs = re.findall(r"(?<![\w.-])([A-Za-z][A-Za-z0-9_.]*-\d+[A-Za-z0-9_.-]*)(?![A-Za-z0-9])",
+                          message, flags=re.ASCII)
+        ref = refs[0] if len(refs) == 1 else message.strip()
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]{0,63}", ref):
+            raise ReportStepIncomplete("请指定本案中已登记的一份报告编号。")
+        try:
+            source = await resolve_report(ctx, ctx.case_id, ref)
+        except HTTPException as exc:
+            if exc.status_code == 404:
+                raise ReportStepIncomplete("本案尚未登记该报告，请先提交原文后重试。") from exc
+            raise
+        summary = source["interpretation"]
+        findings = source.get("findings", [])
+        if summary is None:
+            parsed = await agent.analyze_structured(source["report_text"], source["report_type"])
+            findings = parsed["findings"]
+            try:
+                summary = await store_analysis(ctx, ctx.case_id, source["report_id"], parsed)
+            except Exception as exc:
+                logger.exception("[REPORT] 已解读，保存案件引用失败")
+                raise ReportStepIncomplete(parsed["summary"] + "\n已解读，引用暂不可采纳。请重试。") from exc
+        return Untrusted("report_agent", describe_alignment(
+            summary, findings, source.get("incident_window"), source.get("source_clock")))
 
-    # 保存到影子表，供反馈回写
+    result = await agent.analyze(message, report_type)
+
+    # 保存到影子表，供反馈回写（存定界前的干净解读，定界只是 prompt 上下文的事）
     try:
         from sqlalchemy import text
         from src.infra.db import AsyncSessionLocal
@@ -262,21 +295,22 @@ async def call_report_agent(message: str, report_type: str = "DTC扫描", runtim
             await db.execute(
                 text(
                     "INSERT INTO ai_report_interpretations "
-                    "(user_id, session_id, report_type, raw_text, interpretation) "
-                    "VALUES (:uid, :sid, :rtype, :raw, :interp)"
+                    "(user_id, access_version, session_id, report_type, raw_text, interpretation) "
+                    "VALUES (:uid, :version, :sid, :rtype, :raw, :interp)"
                 ),
-                {"uid": user_id, "sid": session_id, "rtype": report_type, "raw": message, "interp": result},
+                {"uid": user_id, "version": runtime.context.access_version if runtime else 1, "sid": session_id, "rtype": report_type, "raw": message, "interp": result},
             )
             await db.commit()
     except Exception:
         import traceback
-        from src.core.logger import logger
         logger.warning(f"[REPORT] 保存解读结果失败: {traceback.format_exc()}")
 
-    return result
+    # 报告解读来自不可信的原始文本：返回 Untrusted 标记，出口统一包裹
+    return Untrusted("report_agent", result)
 
 
 @tool
+@untrusted_results
 async def call_dedup_check(message: str, runtime: ToolRuntime[UserContext] = None) -> str:
     """检查新问题是否与已有问题重复。
     适用场景：用户报告新故障后，检查是否存在类似的未关闭问题单。
@@ -296,7 +330,9 @@ async def call_dedup_check(message: str, runtime: ToolRuntime[UserContext] = Non
     # 业务线过滤 —— 之前这里漏传，函数默认值 "ia" 让去重恒在 ia 切片里搜
     business_line = (runtime.context.business_line or "") if runtime else ""
 
-    matcher = DedupMatcher()
+    if not runtime or not isinstance(runtime.context, UserContext) or not runtime.context.user_id:
+        return "无法确认当前员工。"
+    matcher = DedupMatcher(identity=runtime.context)
     result = await matcher.detect_by_text(message, dtc_codes, business_line)
 
     logger.info(f"[DEDUP] 检测完成, is_duplicate={result.is_duplicate}, matches={len(result.matches)}")
@@ -317,7 +353,8 @@ async def call_dedup_check(message: str, runtime: ToolRuntime[UserContext] = Non
             f"- 匹配证据: {evidence_map.get(m.evidence, m.evidence)}\n"
         )
     lines.append("\n建议先查看以上问题单的已有诊断结论，确认是否确为重复。")
-    return "\n".join(lines)
+    # 匹配明细来自 ALM 镜像表（外部系统同步的标题/状态）：不可信内容
+    return Untrusted("alm_mirror", "\n".join(lines))
 
 
 from src.agents.tools.remote_knowledge import REMOTE_TOOLS

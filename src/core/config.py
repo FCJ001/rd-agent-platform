@@ -10,9 +10,13 @@
 # ============================================================
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings
+
+GO_URL = "https://opencode.ai/inference/go/v1"
 
 
 class Settings(BaseSettings):
@@ -65,6 +69,29 @@ class Settings(BaseSettings):
     NEO4J_PASSWORD: str = "rdagent123"
 
     # ---------------- 模型 ----------------
+    OPENCODE_API_KEY: SecretStr | None = None
+    OPENCODE_API_KEY_FILE: str = ""
+    OPENCODE_MODEL: str = "qwen3.8-flash"
+    OPENCODE_SIDE_MODEL: str = "qwen3.8-flash"
+    OPENCODE_FALLBACK_MODEL: str = "glm-5.3-flash"
+    ISSUE_VECTOR_ENABLED: bool = False
+    ISSUE_SEMANTIC_ENABLED: bool = False
+
+    @model_validator(mode="after")
+    def select_provider(self):
+        if not self.OPENCODE_API_KEY and self.OPENCODE_API_KEY_FILE:
+            secret = Path(self.OPENCODE_API_KEY_FILE).expanduser().read_text(encoding="utf-8").strip()
+            if not secret:
+                raise ValueError("OpenCode Go 密钥文件为空")
+            self.OPENCODE_API_KEY = SecretStr(secret)
+        if self.OPENCODE_API_KEY:
+            self.CHAT_MODEL = self.OPENCODE_MODEL
+            self.SIDE_ASSISTANT_MODEL = self.OPENCODE_SIDE_MODEL
+            self.FALLBACK_MODEL = self.OPENCODE_FALLBACK_MODEL
+            self.EMBEDDING_MODEL = "qwen3-embedding-8b"
+            self.BASE_URL_CHAT = GO_URL
+        return self
+
     DASHSCOPE_API_KEY: str = ""
     BASE_URL_CHAT: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     CHAT_MODEL: str = "qwen-max"
@@ -72,6 +99,14 @@ class Settings(BaseSettings):
 
     DEEPSEEK_API_KEY: str = ""
     DEEPSEEK_MODEL: str = "deepseek-chat"
+
+    # ---------------- 模型降级链 ----------------
+    # 主模型（CHAT_MODEL）超时/限流/连接失败/5xx 时自动切备用小模型
+    # （非结论节点：分诊抽取/解析/追问、报告解析、影响分析）。
+    # ★ 结论节点（triage conclude）不降级 —— 模型降级换来的是更快拿到
+    #   一份可能更差的结论，与「幻觉代价高」冲突（见 agents/llm_factory.py）。
+    MODEL_FALLBACK_ENABLED: bool = True
+    FALLBACK_MODEL: str = "qwen-flash"
 
     # ---------------- 分诊收敛策略 ----------------
     # 数据驱动收敛阈值（scripts/fit_convergence.py 的拟合产物）；
@@ -188,9 +223,16 @@ class Settings(BaseSettings):
     #   无 TriageSessionStore/无快进空转，src/agents/orchestrator.py）；
     # false = 旧路径（agent-as-tool + 外部进度存储，完整保留）。
     # REST /api/v1/triage 与 webhook 自动分诊不受此开关影响（继续走旧引擎）。
-    # 灰度：按业务线/实例翻开关；回退 = 改回 false，存量挂起会话走旧路径
-    # TTL 自然消亡，不迁移数据。
+    # 灰度：总闸 + 百分比放量（SUBGRAPH_TRIAGE_ROLLOUT_PERCENT 按用户稳定
+    # 分桶）；回退 = 闸关或百分比归零，存量挂起会话走旧路径 TTL 自然消亡。
     SUBGRAPH_TRIAGE_ENABLED: bool = False
+    # Controls enrollment of new explicitly versioned threads; enrolled threads
+    # keep their graph and checkpoint namespace until their conversation ends.
+    SLOT_TRIAGE_ENABLED: bool = True
+    # 总闸开时的放量百分比：100=全量（与旧「翻开关」等价），1-99=按用户
+    # sha256 稳定分桶的金丝雀，0=无人走新路径。按用户分桶保证同一用户的
+    # 所有回合都在同一条路径上（排查时口径可复现）。
+    SUBGRAPH_TRIAGE_ROLLOUT_PERCENT: int = 100
 
     # ---------------- 分诊追问期间的旁路助手（离题分流）----------------
     # 设计：docs/design-side-assistant-bypass.md。追问挂起时，判定为
@@ -285,6 +327,13 @@ class Settings(BaseSettings):
                 f"TRIAGE_STATE_TTL_SECONDS({self.TRIAGE_STATE_TTL_SECONDS}) 必须大于 "
                 f"CHECKPOINTER_TTL_MINUTES×60({self.CHECKPOINTER_TTL_MINUTES * 60})"
                 "（分诊进度先过期会导致 resume 误判为首轮，追问序列错位）"
+            )
+
+        # 灰度百分比取值域（写错 1000 会让「全量」变成永远不满的桶）
+        if not 0 <= self.SUBGRAPH_TRIAGE_ROLLOUT_PERCENT <= 100:
+            problems.append(
+                f"SUBGRAPH_TRIAGE_ROLLOUT_PERCENT({self.SUBGRAPH_TRIAGE_ROLLOUT_PERCENT})"
+                " 必须在 0-100（百分比）"
             )
 
         if problems:

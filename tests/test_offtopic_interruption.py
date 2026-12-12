@@ -301,29 +301,32 @@ def test_thread_token_usage_sums_metadata():
     assert chat_mod._thread_token_usage({"messages": [AIMessage(content="c")]}) == {}
 
 
-def test_log_turn_trace_emits_structured_json(monkeypatch):
-    import json as _json
+async def test_log_turn_trace_emits_structured_json(monkeypatch):
+    """chat 层回合 trace 装配完整载荷（v2：含 message/model/prompt_version/tools）。"""
     import time as _time
-    import types
 
-    captured = []
-    monkeypatch.setattr(
-        chat_mod, "logger",
-        types.SimpleNamespace(info=captured.append, warning=lambda *a, **k: None),
+    captured = {}
+
+    async def _fake_record(payload):
+        captured.update(payload)
+
+    import src.core.trace as trace_mod
+    monkeypatch.setattr(trace_mod, "record_turn_trace", _fake_record)
+
+    await chat_mod._record_turn_trace(
+        "trace1", _ctx(), "bypass", _time.perf_counter() - 0.05,
+        reply="x" * 10, message="帮我查统计",
     )
-    chat_mod._log_turn_trace(
-        "trace1", _ctx(), "bypass", _time.perf_counter() - 0.05, reply="x" * 10,
-    )
-    assert len(captured) == 1
-    line = captured[0]
-    assert line.startswith("[TRACE] ")
-    data = _json.loads(line[len("[TRACE] "):])
-    assert data["trace_id"] == "trace1"
-    assert data["route"] == "bypass"
-    assert data["user_id"] == "u9" and data["session_id"] == "s9"
-    assert data["reply_chars"] == 10
-    assert data["pending_followup"] is False
-    assert 0 <= data["latency_ms"] < 10_000
+    assert captured["trace_id"] == "trace1"
+    assert captured["route"] == "bypass"
+    assert captured["user_id"] == "u9" and captured["session_id"] == "s9"
+    assert captured["reply_chars"] == 10
+    assert captured["pending_followup"] is False
+    assert 0 <= captured["latency_ms"] < 10_000
+    # v2 新增字段：回填 L0 与 prompt 归因的依据
+    assert captured["message"] == "帮我查统计"
+    assert captured["model"] == chat_mod.settings.CHAT_MODEL
+    assert "sup=" in captured["prompt_version"] and "triage=" in captured["prompt_version"]
 
 
 # ── 9. 子智能体注册表接线 ────────────────────────────────────────────────

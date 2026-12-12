@@ -25,6 +25,7 @@ ERR_TOKEN_INVALID = 40100      # 身份令牌缺失/无效/过期
 ERR_USER_NOT_FOUND = 40201     # 令牌对应的用户在 users 表里查不到
 ERR_USER_INACTIVE = 40202      # 用户已停用
 ERR_PERMISSION_DENIED = 40203  # 角色无权访问该资源（行过滤之外的显式拒绝）
+ERR_ACCESS_CHANGED = 40204     # 工作台打开后员工授权已变更
 ERR_ISSUE_NOT_FOUND = 40301    # 问题单不存在或不在当前角色可见范围内
 ERR_AGENT_FAILED = 40401       # Agent 执行失败（模型超时、工具调用异常等）
 ERR_CONVERSATION_BUSY = 40409  # 同一会话已有请求在处理中（并发被拒）
@@ -38,6 +39,7 @@ BIZ_HTTP_STATUS = {
     ERR_USER_NOT_FOUND: 401,
     ERR_USER_INACTIVE: 401,
     ERR_PERMISSION_DENIED: 403,
+    ERR_ACCESS_CHANGED: 403,
     # 409 Conflict：并发写坏会话状态是资源状态冲突，不是服务端故障 ——
     # 映射成 5xx 会让监控告警、重试中间件把它当成服务不可用
     ERR_CONVERSATION_BUSY: 409,

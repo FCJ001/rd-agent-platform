@@ -11,6 +11,8 @@
 #   ① alm_*        平台镜像表，Agent 只读，由 sync.py 增量同步
 #   ② 诊断知识     自建主数据，同时导入 Neo4j
 #   ③ ai_*         AI 影子产物，与平台原始数据物理隔离
+#   ④ alm_event_log 幂等事件日志
+#   ⑤ ai_trace     可观测：回合级 trace
 #
 # ★ 新增 model 后必须在 alembic/env.py 补 import，否则 autogenerate 静默少表
 # ============================================================
@@ -26,6 +28,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.base_model import BaseModel
@@ -270,6 +273,7 @@ class AiTriageResult(BaseModel):
     """分诊结论"""
 
     __tablename__ = "ai_triage_results"
+    access_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
 
     source_issue_id: Mapped[int | None] = mapped_column(ForeignKey("alm_issues.id", ondelete="CASCADE"), comment="来源问题单")
     # ★ 行归属与作用域：结论要能被「谁诊断的」和「哪条业务线」两个维度检索，
@@ -337,6 +341,7 @@ class AiImpactAnalysis(BaseModel):
     """变更影响分析影子表"""
 
     __tablename__ = "ai_impact_analysis"
+    access_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
 
     change_request_id: Mapped[int | None] = mapped_column(ForeignKey("alm_change_requests.id", ondelete="CASCADE"), comment="来源变更单 ID")
     # ★ 行归属：反馈回写按 user_id 过滤（feedback.py 所有权校验）。
@@ -363,12 +368,19 @@ class AiReportInterpretation(BaseModel):
     """报告/日志解读影子表"""
 
     __tablename__ = "ai_report_interpretations"
+    source_clock: Mapped[dict | None] = mapped_column(JSONB)
+    access_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    case_id: Mapped[str | None] = mapped_column(ForeignKey("ai_triage_cases.case_id"))
+    source_ref: Mapped[str | None] = mapped_column(String(64))
+    source_version: Mapped[str | None] = mapped_column(String(64))
+    findings: Mapped[list | None] = mapped_column(JSONB)
+
 
     source_issue_id: Mapped[int | None] = mapped_column(ForeignKey("alm_issues.id", ondelete="CASCADE"), comment="来源问题单 ID")
     # ★ 行归属：反馈回写按 user_id 过滤（feedback.py 所有权校验）。
     #   NULL = 迁移前的存量行，反馈接口对它们 fail-closed（不可被任何人更新）
     user_id: Mapped[int | None] = mapped_column(BigInteger, comment="创建者用户 ID（users.id）")
-    session_id: Mapped[str] = mapped_column(String(100), nullable=False, comment="会话 ID")
+    session_id: Mapped[str] = mapped_column(String(128), nullable=False, comment="会话 ID")
     report_type: Mapped[str] = mapped_column(String(30), nullable=False, comment="报告类型：DTC扫描/台架测试/OTA回归")
     minio_key: Mapped[str | None] = mapped_column(String(200), comment="MinIO 附件路径")
     raw_text: Mapped[str | None] = mapped_column(Text, comment="原始报告文本")
@@ -380,6 +392,7 @@ class AiReportInterpretation(BaseModel):
     feedback_comment: Mapped[str | None] = mapped_column(Text, comment="人工反馈备注")
 
     __table_args__ = (
+        UniqueConstraint("case_id", "source_ref", "source_version", name="uq_case_report_source"),
         Index("ix_report_issue", "source_issue_id"),
         Index("ix_report_type", "report_type"),
         Index("ix_report_session", "session_id"),
@@ -398,10 +411,16 @@ class AiIssueDraft(BaseModel):
     """
 
     __tablename__ = "ai_issue_drafts"
+    access_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    case_id: Mapped[str | None] = mapped_column(ForeignKey("ai_triage_cases.case_id"))
+    turn_id: Mapped[str | None] = mapped_column(String(128))
+    source_revision: Mapped[int | None] = mapped_column(Integer)
+    evidence_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+
 
     # ★ 行归属：确认时属主校验的依据。NULL = 迁移前存量（不可被任何人确认）
     user_id: Mapped[int | None] = mapped_column(BigInteger, comment="创建者用户 ID（users.id）")
-    session_id: Mapped[str] = mapped_column(String(100), nullable=False, comment="会话 ID")
+    session_id: Mapped[str] = mapped_column(String(128), nullable=False, comment="会话 ID")
     title: Mapped[str] = mapped_column(String(200), nullable=False, comment="问题标题")
     description: Mapped[str | None] = mapped_column(Text, comment="问题描述（故障现象、DTC 码等）")
     severity: Mapped[str] = mapped_column(String(20), nullable=False, comment="严重度：blocker/critical/normal/minor")
@@ -413,6 +432,7 @@ class AiIssueDraft(BaseModel):
     issue_no: Mapped[str | None] = mapped_column(String(50), comment="提交成功后的平台问题单号")
 
     __table_args__ = (
+        UniqueConstraint("case_id", "turn_id", name="uq_case_draft_turn"),
         Index("ix_draft_user", "user_id"),
         Index("ix_draft_status", "status"),
     )
@@ -440,3 +460,98 @@ class AlmEventLog(BaseModel):
         UniqueConstraint("event_type", "entity_type", "entity_id", "entity_version", name="uq_event_idempotent"),
         Index("ix_event_entity", "entity_type", "entity_id"),
     )
+
+
+# ==========================================================
+# ⑤ 可观测：回合级 trace（production-plan §6.4）
+# 每个对话回合一条，路由决策 + 延迟 + token 记账 + 工具序列。
+# 落库前日志兜底（chat [TRACE] 行），本表是可查询/可回填评测集的持久层。
+# ==========================================================
+
+
+class AiTrace(BaseModel):
+    """回合级结构化 trace
+
+    ★ message 字段存的是脱敏后（mask_free_text）的用户消息截断 500 字符，
+      用途是回填 L0 路由评测集（eval/harvest_routing_cases.py）——
+      「原始 VIN/手机号不落库」是全库不变量，本表不豁免。
+    """
+
+    __tablename__ = "ai_trace"
+
+    case_id: Mapped[str | None] = mapped_column(String(36))
+    turn_id: Mapped[str | None] = mapped_column(String(128))
+    metrics: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+
+    trace_id: Mapped[str] = mapped_column(Text, nullable=False, comment="trace 编号（响应头 X-Trace-Id 同源）")
+    user_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="用户 ID（认证身份）")
+    session_id: Mapped[str] = mapped_column(String(100), nullable=False, comment="会话 ID")
+    business_line: Mapped[str | None] = mapped_column(String(10), comment="业务线（作用域，可为空）")
+    role: Mapped[str] = mapped_column(String(20), nullable=False, default="customer", comment="用户角色")
+    # new=新消息 | resume=追问回答/退出 | bypass=旁路离题 | switch=任务切换
+    route: Mapped[str] = mapped_column(String(10), nullable=False, comment="回合路由决策")
+    message: Mapped[str | None] = mapped_column(Text, comment="脱敏后的用户消息（截断500，回填 L0 用）")
+    tools: Mapped[str | None] = mapped_column(Text, comment="本回合被调用工具名 JSON 数组")
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0, comment="回合耗时毫秒")
+    reply_chars: Mapped[int] = mapped_column(Integer, default=0, comment="回复字符数")
+    pending_followup: Mapped[bool] = mapped_column(Boolean, default=False, comment="回合结束是否挂起追问")
+    # thread 累计口径（相邻两条相减 = 单回合成本），见 chat._thread_token_usage
+    thread_prompt_tokens: Mapped[int | None] = mapped_column(Integer, comment="thread 累计输入 token")
+    thread_completion_tokens: Mapped[int | None] = mapped_column(Integer, comment="thread 累计输出 token")
+    model: Mapped[str | None] = mapped_column(String(50), comment="主模型（CHAT_MODEL）")
+    prompt_version: Mapped[str | None] = mapped_column(String(100), comment="prompt 版本号（supervisor/triage）")
+
+    __table_args__ = (
+        Index("ix_trace_case_turn", "case_id", "turn_id"),
+        Index("ix_trace_session", "session_id"),
+        Index("ix_trace_user", "user_id"),
+        Index("ix_trace_created", "created_at"),
+        Index("ix_trace_route", "route"),
+    )
+
+
+class AiTriageCase(BaseModel):
+    __tablename__ = "ai_triage_cases"
+    incident_window: Mapped[dict | None] = mapped_column(JSONB)
+
+    case_id: Mapped[str] = mapped_column(String(36), unique=True)
+    access_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    user_id: Mapped[str] = mapped_column(String(64))
+    session_id: Mapped[str] = mapped_column(String(128))
+    business_line: Mapped[str | None] = mapped_column(String(10))
+    start_turn: Mapped[str] = mapped_column(String(128))
+    schema_version: Mapped[int] = mapped_column(Integer, default=1)
+    phase: Mapped[str] = mapped_column(String(20), default="active")
+    revision: Mapped[int] = mapped_column(Integer, default=0)
+    projection: Mapped[dict] = mapped_column(JSONB, default=dict)
+    last_operation: Mapped[str | None] = mapped_column(String(256))
+
+    __table_args__ = (UniqueConstraint("user_id", "session_id", "start_turn", name="uq_case_start"),)
+
+
+class AiCaseTurn(BaseModel):
+    __tablename__ = "ai_case_turns"
+
+    access_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    user_id: Mapped[str] = mapped_column(String(64))
+    session_id: Mapped[str] = mapped_column(String(128))
+    business_line: Mapped[str | None] = mapped_column(String(10))
+    turn_id: Mapped[str] = mapped_column(String(128))
+    case_id: Mapped[str | None] = mapped_column(ForeignKey("ai_triage_cases.case_id"))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    plan: Mapped[dict] = mapped_column(JSONB)
+    steps: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+    __table_args__ = (UniqueConstraint("user_id", "session_id", "turn_id", name="uq_case_turn"),)
+
+
+class AiFindingAdoption(BaseModel):
+    __tablename__ = "ai_finding_adoptions"
+    alignment_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+
+    case_id: Mapped[str] = mapped_column(ForeignKey("ai_triage_cases.case_id"))
+    report_id: Mapped[int] = mapped_column(ForeignKey("ai_report_interpretations.id"))
+    finding_id: Mapped[str] = mapped_column(String(64))
+    user_id: Mapped[str] = mapped_column(String(64))
+
+    __table_args__ = (UniqueConstraint("case_id", "report_id", "finding_id", name="uq_case_adoption"),)

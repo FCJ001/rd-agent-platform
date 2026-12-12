@@ -1,7 +1,6 @@
 """分诊 StateGraph。参考天宫医疗版 inquiry/graph.py（10 节点拓扑）。"""
 
 import asyncio
-import json
 import uuid
 from dataclasses import dataclass, field
 
@@ -37,46 +36,39 @@ settings = get_settings()
 @dataclass
 class TriageDeps:
     llm_json: ChatOpenAI   # for structured JSON output (extract, parse)
-    llm_chat: ChatOpenAI   # for natural language output (ask, conclude)
+    llm_chat: ChatOpenAI   # for natural language output (ask)
     # 返回 async context manager 的工厂（infra.db.session_scope），
     # 退出时提交/回滚/关闭一体 —— 节点里 `async with deps.db_session_factory() as db` 使用
     db_session_factory: callable
+    # 结论专用：★ 不挂模型降级（换小模型换不来可信结论），None 时回退 llm_chat
+    #（旧构造方兼容）；提供者见 _get_llm_conclude
+    llm_conclude: ChatOpenAI | None = None
     # 编译好的图缓存（build_triage_graph 闭包绑定本 deps，可安全复用）
     graph_cache: dict = field(default_factory=dict)
 
 
 def _get_llm_json() -> ChatOpenAI:
-    """LLM with JSON mode — for extract_phenomena, parse_answer."""
-    return ChatOpenAI(
-        model=settings.CHAT_MODEL,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.BASE_URL_CHAT,
-        temperature=0.3,
-        timeout=30,
-        model_kwargs={"response_format": {"type": "json_object"}},
-    )
+    """LLM with JSON mode — for extract_phenomena, parse_answer（挂降级链）。"""
+    from src.agents.llm_factory import build_chat_model
+    return build_chat_model(temperature=0.3, timeout=30, json_mode=True)
 
 
 def _get_llm_chat() -> ChatOpenAI:
-    """LLM without JSON mode — for ask_details, conclude."""
-    return ChatOpenAI(
-        model=settings.CHAT_MODEL,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.BASE_URL_CHAT,
-        temperature=0.5,
-        timeout=30,
-    )
+    """LLM without JSON mode — for ask_details（挂降级链）。"""
+    from src.agents.llm_factory import build_chat_model
+    return build_chat_model(temperature=0.5, timeout=30)
+
+
+def _get_llm_conclude() -> ChatOpenAI:
+    """结论节点专用：不降级 —— 主模型失败按失败降级矩阵提示重试。"""
+    from src.agents.llm_factory import build_chat_model
+    return build_chat_model(temperature=0.5, timeout=30, allow_fallback=False)
 
 
 def _parse_llm_json(response) -> dict:
-    """从 LLM 响应中提取 JSON，处理 markdown 代码块包裹。"""
-    content = response.content.strip()
-    if "```" in content:
-        content = content.split("```")[1]
-        if content.startswith("json"):
-            content = content[4:]
-        content = content.strip()
-    return json.loads(content)
+    """从 LLM 响应中提取 JSON（统一实现见 agents/guardrail.parse_llm_json_content）。"""
+    from src.agents.guardrail import parse_llm_json_content
+    return parse_llm_json_content(response.content)
 
 
 def _get_last_human_message(messages: list) -> str:
@@ -99,7 +91,7 @@ def _get_last_human_message(messages: list) -> str:
 
 async def node_load_issue(state: TriageState, deps: TriageDeps) -> dict:
     """节点①：加载问题单上下文。仅 round==0 且 issue_id 存在时执行。"""
-    if state.round > 0 or not state.issue_id:
+    if not state.issue_id:
         return {}
 
     logger.info(f"[TRIAGE] 节点① load_issue id={state.issue_id} round={state.round}")
@@ -107,10 +99,16 @@ async def node_load_issue(state: TriageState, deps: TriageDeps) -> dict:
     # ★ 旧写法 `async for db in factory(): try: return ... finally: break`
     #   里 finally 的 break 会丢弃挂起的 return —— 本节点恒返回 None，
     #   问题单上下文从来没进过状态。
+    from src.core.deps import UserContext
+    from src.core.exceptions import BizException, ERR_ISSUE_NOT_FOUND
+    identity = UserContext(user_id=state.user_id, role=state.viewer_role,
+                           business_line=state.business_line, owner_domain_id=state.owner_domain_id)
+    if not identity.user_id:
+        raise BizException("问题单不存在或无权访问", ERR_ISSUE_NOT_FOUND)
     async with deps.db_session_factory() as db:
-        ctx = await load_issue_context(db, state.issue_id)
+        ctx = await load_issue_context(db, state.issue_id, identity)
     if not ctx:
-        return {}
+        raise BizException("问题单不存在或无权访问", ERR_ISSUE_NOT_FOUND)
     result = {
         "issue_title": ctx["issue_title"],
         "issue_desc": ctx["issue_desc"],
@@ -120,9 +118,7 @@ async def node_load_issue(state: TriageState, deps: TriageDeps) -> dict:
     # 所属线，而单子可能属于另一条线）
     if ctx.get("business_line"):
         result["business_line"] = ctx["business_line"]
-    if not state.viewer_role or state.viewer_role == "customer":
-        result["viewer_role"] = ctx.get("source", "customer")
-    logger.info(f"[TRIAGE] 节点① issue_loaded title={ctx['issue_title'][:50]} viewer_role={result.get('viewer_role')}")
+    logger.info(f"[TRIAGE] 节点① 已加载有权访问的问题单 id={state.issue_id} role={state.viewer_role}")
     return result
 
 
@@ -144,12 +140,12 @@ async def node_extract_phenomena(state: TriageState, deps: TriageDeps) -> dict:
         user_input=user_input,
         phenomenon_vocabulary=state.phenomenon_vocabulary,
     )
-    response = await deps.llm_json.ainvoke([SystemMessage(content=prompt)])
-
     try:
-        parsed = _parse_llm_json(response)
-    except Exception:
-        logger.warning(f"[TRIAGE] 节点② LLM JSON 解析失败")
+        # 护栏：解析失败带错误反馈重试一次（agents/guardrail），耗尽再降级
+        from src.agents.guardrail import GuardrailExhausted, invoke_llm_json
+        parsed = await invoke_llm_json(deps.llm_json, prompt, label="节点②extract")
+    except GuardrailExhausted:
+        logger.warning(f"[TRIAGE] 节点② LLM JSON 解析失败（含一次带反馈重试），按无新增现象处理")
         parsed = {}
 
     # Merge with existing
@@ -236,6 +232,8 @@ async def node_check_safety(state: TriageState, deps: TriageDeps) -> dict:
 async def node_query_candidates(state: TriageState, deps: TriageDeps) -> dict:
     """节点③：L2 DB 匹配现象名→id + L3 Neo4j 查询候选根因 + 置信度计算。"""
     logger.info(f"[TRIAGE] 节点③ query_candidates confirmed={state.confirmed_phenomena} dtc={state.dtc_codes}")
+    if state.user_id and not state.business_line:
+        return {"phase": TriagePhase.CONCLUDE, "force_conclude": True}
     # Step 1: DB match phenomenon names → IDs
     async with deps.db_session_factory() as db:
         matched = await match_phenomena_by_names(
@@ -351,10 +349,11 @@ async def node_parse_answer(state: TriageState, deps: TriageDeps) -> dict:
         user_answer=last_msg,
         phenomenon_vocabulary=state.phenomenon_vocabulary,
     )
-    response = await deps.llm_json.ainvoke([SystemMessage(content=prompt)])
-
     try:
-        parsed = _parse_llm_json(response)
+        # 护栏：解析失败带错误反馈重试一次（agents/guardrail），
+        # 耗尽才沿用上一轮状态（原降级语义不变）
+        from src.agents.guardrail import GuardrailExhausted, invoke_llm_json
+        parsed = await invoke_llm_json(deps.llm_json, prompt, label="节点⑤parse_answer")
         new_confirmed = list(
             set(state.confirmed_phenomena) | set(parsed.get("confirmed", []))
         )
@@ -367,8 +366,8 @@ async def node_parse_answer(state: TriageState, deps: TriageDeps) -> dict:
         # 追问后确认的现象有引导性（用户顺着问回答），定级低于自发描述（C1）
         phenom_evidence_updates = {p: EVIDENCE_GRADE_CONFIRMED for p in parsed.get("confirmed", [])}
         dtc_evidence_updates = {d: EVIDENCE_GRADE_REPORTED for d in parsed.get("dtc_codes", [])}
-    except Exception:
-        logger.warning(f"[TRIAGE] 节点⑤ LLM JSON 解析失败，沿用上一轮状态")
+    except GuardrailExhausted:
+        logger.warning(f"[TRIAGE] 节点⑤ LLM JSON 解析失败（含一次带反馈重试），沿用上一轮状态")
         new_confirmed = state.confirmed_phenomena
         new_denied = state.denied_phenomena
         new_dtc = state.dtc_codes
@@ -422,7 +421,10 @@ async def node_conclude(state: TriageState, deps: TriageDeps) -> dict:
         domain=top1.domain or "未知",
         force_conclude=state.force_conclude,
     )
-    response = await deps.llm_chat.ainvoke([SystemMessage(content=prompt)])
+    # 结论节点：用不降级的结论模型（llm_conclude），失败走失败降级矩阵
+    response = await (deps.llm_conclude or deps.llm_chat).ainvoke(
+        [SystemMessage(content=prompt)]
+    )
     summary = response.content
 
     # 追加操作选项（Agent 主动询问用户下一步）
@@ -460,6 +462,7 @@ async def node_save_record(state: TriageState, deps: TriageDeps) -> dict:
             "issue_id": state.issue_id,
             "session_id": state.session_id,
             "user_id": state.user_id,
+            "access_version": state.access_version,
             # 业务线：状态里没有就用根因编码前缀推导（customer 会话的常态 ——
             # 他们没有所属线，且诊断常发生在建单之前，拿不到单子的权威归属）
             "business_line": resolve_business_line(state.business_line, top1.code),
@@ -602,6 +605,9 @@ async def run_triage(
     viewer_role: str = "customer",
     business_line: str = "",
     user_id: str = "",
+    owner_domain_id: int | None = None,
+    access_version: int = 1,
+    issue_id: int | None = None,
 ) -> tuple[str, TriageState]:
     """
     执行一轮分诊对话。
@@ -620,7 +626,7 @@ async def run_triage(
     Returns:
         (assistant_reply, new_state)
     """
-    vocabulary = await load_phenomenon_vocabulary(business_line)
+    vocabulary = await load_phenomenon_vocabulary(business_line) if business_line else ""
 
     if existing_state is None:
         state = TriageState(
@@ -628,17 +634,26 @@ async def run_triage(
             phenomenon_vocabulary=vocabulary,
             viewer_role=viewer_role,
             business_line=business_line,
-            user_id=user_id,
+            user_id=user_id, access_version=access_version, issue_id=issue_id, owner_domain_id=owner_domain_id,
         )
     else:
         state = existing_state.model_copy()
         state.round = existing_state.round + 1
         state.phase = TriagePhase.EXTRACT
         # 多轮：沿用已有 scope，但入口补上了就以入口为准（如中途关联了问题单）
-        state.business_line = business_line or state.business_line
+        state.business_line = business_line if user_id else state.business_line
         state.user_id = user_id or state.user_id
         state.phenomenon_vocabulary = vocabulary
+        state.access_version = access_version
         state.viewer_role = viewer_role
+        state.owner_domain_id = owner_domain_id
+        if issue_id is not None and existing_state.issue_id not in (None, issue_id):
+            from fastapi import HTTPException
+            raise HTTPException(409, "关联其他问题单请新建诊断。")
+        state.issue_id = existing_state.issue_id if issue_id is None else issue_id
+        if state.issue_id:
+            for field, value in (await node_load_issue(state, deps)).items():
+                setattr(state, field, value)
 
     state.messages.append(HumanMessage(content=user_message))
 

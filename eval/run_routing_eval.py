@@ -4,7 +4,7 @@
 # 与 L1-L6（分诊内核）互补：这层测的是 Supervisor 的路由质量 ——
 # 改 system prompt / 加删工具后跑它，路由退化在这里现形。
 #
-# 用法（需要 DASHSCOPE_API_KEY，发版前 / 改 prompt 后手动跑）：
+# 用法（需要配置模型密钥，发版前 / 改 prompt 后手动跑）：
 #   python eval/run_routing_eval.py [--threshold 0.9]
 #
 # 机制：
@@ -94,7 +94,7 @@ async def run_case(agent, ctx, case: dict) -> list[str]:
 async def main(threshold: float) -> int:
     sys.path.insert(0, str(Path(__file__).parent.parent))
     from langchain.agents import create_agent
-    from langchain_openai import ChatOpenAI
+    from src.agents.model_provider import ChatOpenAI, chat_options
 
     from src.agents.supervisor_agent import SUPERVISOR_SYSTEM_PROMPT
     from src.core.config import get_settings
@@ -103,8 +103,7 @@ async def main(threshold: float) -> int:
     settings = get_settings()
     llm = ChatOpenAI(
         model=settings.CHAT_MODEL,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.BASE_URL_CHAT,
+        **chat_options(settings),
         temperature=0,
         timeout=60,
     )

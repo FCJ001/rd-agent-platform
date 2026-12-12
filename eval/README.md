@@ -1,4 +1,10 @@
-# 评测集（C3）
+# 汽车研发协同台评测
+
+[OpenCode Go 最新实测与失败案例](汽车工单与双Agent实测.md) · [检索结果明细](retrieval_results.json) · [三组问诊原始回执](opencode_blackout_run.json)
+
+在仓库根目录用 `python -m eval.retrieval_compare` 复算 500 条正例和 40 条反例，用 `python -m eval.opencode_compare` 重放 18 个案件的三组问诊。默认均离线运行。
+
+## 评分与实况评测（C3）
 
 分诊质量的两层评测：**评分级门禁**（CI 每次跑）和**端到端实况**（发版前/每日跑）。
 
@@ -63,10 +69,38 @@ python eval/run_eval.py --live --threshold 0.8
 ```bash
 # CI 静态门禁（无需 LLM/外部服务，随单测跑）：
 #   tests/test_routing_eval.py —— case schema、工具全覆盖、prompt 描述齐全、词表不相交
-python eval/run_routing_eval.py              # 实况（需 DASHSCOPE_API_KEY），门限 0.9
+python eval/run_routing_eval.py              # 实况（需配置模型密钥），门限 0.9
 ```
 
 断言语义：`expect_tools` 任一命中被调集合即过（业务工具剔除 search_memory/save_memory
 记忆前奏，允许合法链式调用如 历史→判重→分诊）；`expect_not` 命中即败；
 `expect_none_business=true` 断言零业务调用。探针 agent 与线上共用同一份
 `get_supervisor_toolset()` + system prompt，工具体替换为无副作用桩。
+
+### L0 线上回填（2026-09-28）
+
+L0 用例会过拟合手写问法，真实流量分布随时间漂移。`ai_trace` 表（脱敏 message +
+工具序列）让回填变成一条命令：
+
+```bash
+python eval/harvest_routing_cases.py --days 7 --limit 200
+# → eval/cases/routing_cases_harvested.json（needs_review=true）
+```
+
+标注口径是**回归快照**（当轮实际调用的业务工具 = 期望），当轮路由若本来就是错的
+会把错误固化 —— 所以产物落在独立文件带 `needs_review=true`，人工校正后按 id 合入
+`routing_cases.json` 再跑门禁。
+
+## 实况评测的 N 次重跑（2026-09-28）
+
+实况层有方差（LLM 非确定性），单次红/绿没有统计意义（架构文档 §4.5）：
+
+```bash
+python eval/run_eval.py --live --runs 5          # 每案例跑 5 次
+```
+
+`runs>1` 时：门禁判**均值**（通过率均值 + Top-1 均值双达标，不再要求每条必过），
+输出每案例 n/N 通过计数与 **flaky 清单**（重跑也不稳定的断言 —— 修案例或修内核，
+二选一，不许放着）。`runs=1` 保持旧行为。
+
+车机黑屏的单 Agent、双 Agent 和双 Agent 加槽位的固定样本评测见[三组实测与离线复算](黑屏三组对照.md)。

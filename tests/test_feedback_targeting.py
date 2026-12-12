@@ -88,7 +88,7 @@ async def test_impact_feedback_targets_newest_row_by_default(monkeypatch):
     assert resp.data.record_id == 17
     # 定位语句必须限定单行 + 带归属（session_id + user_id 都在这里）
     assert db.sql_like("ORDER BY id DESC LIMIT 1")
-    assert db.params_of("ORDER BY id DESC LIMIT 1") == {"session_id": "s1", "user_id": 7}
+    assert db.params_of("ORDER BY id DESC LIMIT 1") == {"session_id": "s1", "user_id": 7, "version": 1}
     # 回写只按主键 —— 不能再出现「按 session_id 批量更新」的写法
     update_sql = db.update_sql()
     assert "WHERE id = :target_id" in update_sql
@@ -146,15 +146,15 @@ async def test_triage_feedback_single_row_and_matching_graph_signal(monkeypatch)
     )
 
     resp = await triage_mod.submit_feedback(
-        triage_mod.FeedbackRequest(session_id="7:s1", adopted=True), USER
+        triage_mod.FeedbackRequest(session_id=USER.thread_key("s1"), adopted=True), USER
     )
 
     assert resp.data.updated is True
     assert resp.data.record_id == 88
-    assert db.params_of("ORDER BY id DESC LIMIT 1")["session_id"] == "7:s1"
+    assert db.params_of("ORDER BY id DESC LIMIT 1")["session_id"] == USER.thread_key("s1")
     update_params = db.params_of("UPDATE ai_triage_results")
     assert update_params["target_id"] == 88          # 只按主键更新
-    assert update_params["session_id"] == "7:s1"     # 且带了会话限定
+    assert update_params["session_id"] == USER.thread_key("s1")     # 且带了会话限定
     assert "WHERE id = :target_id AND session_id = :session_id" in db.update_sql()
     # 图谱回流拿到的是同一行的信号
     assert seen == {"phenomena": ["车机黑屏"], "cause": "RC-EV-0012"}
@@ -172,13 +172,13 @@ async def test_triage_feedback_uses_explicit_record_id(monkeypatch):
     )
 
     resp = await triage_mod.submit_feedback(
-        triage_mod.FeedbackRequest(session_id="7:s1", adopted=True, record_id=91), USER
+        triage_mod.FeedbackRequest(session_id=USER.thread_key("s1"), adopted=True, record_id=91), USER
     )
 
     assert resp.data.record_id == 91
     params = db.params_of("id = :record_id")
     assert params["record_id"] == 91
-    assert params["session_id"] == "7:s1"  # 拿别人的 id 来试也落不到那行
+    assert params["session_id"] == USER.thread_key("s1")  # 拿别人的 id 来试也落不到那行
 
 
 async def test_triage_feedback_rejects_other_users_session():

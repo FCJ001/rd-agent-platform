@@ -16,7 +16,9 @@ from pymilvus import (
 )
 from langchain_core.embeddings import Embeddings
 
-COLLECTION_NAME = "agent_long_term_memory"
+from src.core.config import get_settings
+
+COLLECTION_NAME = "agent_long_term_memory" + ("_qwen3_8b" if get_settings().OPENCODE_API_KEY else "")
 
 
 def _ensure_collection(alias: str, dims: int) -> Collection:
@@ -119,8 +121,7 @@ class MilvusStore(BaseStore):
     # 必须丢线程池执行，否则会阻塞 event loop（所有并发会话一起卡）
 
     def _put_sync(self, doc_id: str, namespace: str, key: str, value_json: str, embedding: list[float]) -> None:
-        self._collection.delete(f'id == "{doc_id}"')
-        self._collection.insert([{
+        self._collection.upsert([{
             "id": doc_id,
             "namespace": namespace,
             "key": key,

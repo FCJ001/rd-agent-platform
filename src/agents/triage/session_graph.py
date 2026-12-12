@@ -29,11 +29,15 @@
 # ============================================================
 
 from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.runnables import RunnableConfig
+
+from src.agents.triage import slots
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from src.agents.triage.graph import (
     TriageDeps,
+    _get_last_human_message,
     node_ask_details,
     node_check_safety,
     node_conclude,
@@ -45,21 +49,10 @@ from src.agents.triage.graph import (
     load_phenomenon_vocabulary,
 )
 from src.agents.triage.session_store import is_triage_exit
-from src.agents.triage.state import TriagePhase, TriageState
+from src.agents.triage.state import CandidateCause, TriagePhase, TriageState, TriageSessionState
 from src.core.logger import logger
-
-
-class TriageSessionState(TriageState):
-    """会话子图状态 = 分诊引擎状态 + 与父图共享的编排键。
-
-    active_task / task_scope / messages 与父图（OrchestratorState）
-    同名同步：handoff 工具写入 task_scope，intake 读取初始化引擎字段；
-    分诊内部字段（confirmed/denied/round…）不进父图 —— 探针 P4 验证
-    子图节点二次进入时状态全新，上一场诊断不残留。
-    """
-
-    active_task: str | None = None
-    task_scope: dict = {}
+from src.core.deps import UserContext
+from src.agents.issue_history import question_basis
 
 
 def _interrupt_payload(round_no: int, question: str) -> dict:
@@ -69,24 +62,258 @@ def _interrupt_payload(round_no: int, question: str) -> dict:
     return {"type": "triage_followup", "round": round_no, "question": question[:500]}
 
 
+def _pending_interrupt(snapshot):
+    for task in snapshot.tasks:
+        for item in task.interrupts:
+            payload = item.value
+            if isinstance(payload, dict) and payload.get("question"):
+                return payload
+    return {}
+
+
+async def read_case_checkpoint(agent, config, snapshot):
+    """Return the live question or the turn whose already-started graph task needs continuation.
+
+    Redis may retain the parent triage task's previous interrupt alongside a child
+    error. The child checkpoint owns the actual position; only a pending case_wait
+    with its own interrupt can accept a new Command(resume=...).
+    """
+    fallback = _pending_interrupt(snapshot)
+    if not any(getattr(t, "name", "") == "triage" for t in snapshot.tasks):
+        return fallback, None
+    detailed = await agent.aget_state(config, subgraphs=True)
+    for task in detailed.tasks:
+        if task.name != "triage":
+            continue
+        child = task.state
+        if not hasattr(child, "values") or not isinstance(child.values, dict):
+            continue
+        view = child.values.get("case_view") or {}
+        if not view.get("case_id"):
+            continue
+        if "case_wait" in child.next:
+            pending = _pending_interrupt(child)
+            if pending:
+                return pending, None
+        # case_evaluate / case_publish or a checkpoint immediately preceding
+        # the actual wait/return: resume the saved work with None, not new input.
+        return {}, (child.values.get("case_input") or {}).get("turn_id")
+    return fallback, None
+
+
+def _adopted_findings(rows, case_id):
+    """调用方从授权案件取数。拒绝混入别案或未获采纳的发现。"""
+    unique = {}
+    for row in rows:
+        if (
+            row.get("case_id") in (case_id, None)
+            and row.get("adopted") is True
+            and row.get("alignment") == "in_window"
+            and row.get("finding_id")
+            and row.get("report_id") is not None
+        ):
+            unique[(row["report_id"], row["finding_id"])] = dict(row)
+    return list(unique.values())
+
+
+async def _evaluate_case(
+    view,
+    *,
+    case_id,
+    turn_id,
+    text,
+    user_id,
+    findings,
+    deps,
+    review=False,
+    correction=False,
+    base_revision=0,
+    vocabulary=None,
+    ctx=None,
+):
+    """计算一份案件投影。主图与结论后复核共用相同的安全、召回与槽位规则。"""
+    if not turn_id or not case_id or view.get("case_id", case_id) != case_id:
+        raise ValueError("案件或操作标识不匹配")
+    if turn_id in view.get("applied_turn_ids", []):
+        return view
+    revision = max(view.get("revision", 0), base_revision) + 1
+    old_pending = view.get("pending")
+    target = old_pending["slot_id"] if old_pending and not correction else None
+    rows = view.get("observations", [])
+    previous_ids = {o["observation_id"] for o in rows}
+    if vocabulary is None:
+        vocabulary = view.get("scoring_vocabulary", "")
+        if text and view.get("business_line"):
+            vocabulary = await load_phenomenon_vocabulary(view["business_line"])
+    if text and deps is None:
+        from src.agents.workers.triage_agent import TriageAgent
+
+        deps = TriageAgent()._build_deps()
+    if text:
+        proposals = await slots.extract_proposals(text, target, vocabulary, deps.llm_json)
+        rows = slots.merge_observations(
+            rows, proposals, text=text, turn_id=turn_id, user_id=user_id, correction=correction, target=target
+        )
+    changed = {o["slot_id"] for o in rows if o["observation_id"] not in previous_ids}
+    values = slots.effective_slots(rows)
+    findings = _adopted_findings(findings, case_id)
+    round_no = view.get("round", 0)
+    answered_pending = bool(old_pending and text and (not correction or old_pending["slot_id"] in changed))
+    if answered_pending:
+        round_no += 1
+    projected = slots.project_evidence(values, vocabulary, findings)
+    engine = TriageState(
+        **projected,
+        business_line=view.get("business_line", ""),
+        user_id=user_id,
+        round=round_no,
+        messages=[HumanMessage(content=text)] if text else [],
+    )
+    safety = await node_check_safety(engine, deps)
+    candidates = []
+    asked = list(view.get("asked", []))
+    pending = None
+    phase = "concluded"
+    if safety.get("phase") == TriagePhase.END or view.get("safety_stop"):
+        suggestion = safety.get("diagnostic_summary") or view["suggestion"]
+        safety_stop = True
+    elif view.get("phase") == "exited":
+        phase, suggestion, safety_stop = "exited", view["suggestion"], False
+    else:
+        # Empty scope must never fan a case query out over all business lines.
+        if not text and projected == view.get("projected_evidence"):
+            # A report-only review changes no graph inputs for heartbeat/reconnect.
+            # Reuse the case's scored candidates without creating an external model client.
+            candidates = [CandidateCause.model_validate(c) for c in view.get("candidates", [])]
+        elif projected["confirmed_phenomena"] and engine.business_line:
+            if deps is None:
+                from src.agents.triage.graph import TriageDeps
+                from src.infra.db import session_scope
+
+                deps = TriageDeps(llm_json=None, llm_chat=None, db_session_factory=session_scope)
+            matched = await node_query_candidates(engine, deps)
+            candidates = matched.get("candidate_causes", [])
+        safety_stop = False
+        suggestion = slots.recommendation(values, findings, candidates)
+        next_slot = slots.select_next_slot(values, candidates, asked, round_no)
+        if (
+            correction
+            and old_pending
+            and old_pending["slot_id"] not in changed
+            and values[old_pending["slot_id"]]["status"] == "missing"
+        ):
+            # An unrelated correction must not consume the pending question.
+            next_slot = old_pending["slot_id"]
+        basis = None
+        if not review and not correction and not (old_pending and old_pending["slot_id"] not in changed):
+            basis = await question_basis(ctx, values, findings, asked, round_no)
+            if basis:
+                next_slot = basis["slot_id"]
+        if next_slot and not review:
+            phase = "waiting"
+            if old_pending and old_pending["slot_id"] == next_slot and next_slot not in changed:
+                pending = old_pending
+            else:
+                question = slots.QUESTIONS[next_slot]
+                if values[next_slot]["status"] == "conflict":
+                    question = "同一时间窗的记录有分歧，请核对原始记录。" + question
+                pending = {
+                    "slot_id": next_slot,
+                    "question_id": slots.stable_id(case_id, revision, next_slot),
+                    "text": question,
+                    "opened_at_revision": revision,
+                }
+                if basis:
+                    pending["basis"] = basis
+                asked.append(next_slot)
+    return {
+        **view,
+        "case_id": case_id,
+        "schema_version": 1,
+        "revision": revision,
+        "round": round_no,
+        "phase": phase,
+        "safety_stop": safety_stop,
+        "observations": rows,
+        "slots": values,
+        "projected_evidence": projected,
+        "scoring_vocabulary": slots.scoring_vocabulary(vocabulary),
+        "suggestion": suggestion,
+        "history_suggestion": (
+            "触发安全警示，请按专业流程复核。" if safety_stop
+            else slots.recommendation(values, findings, candidates, include_citation=False)
+        ) if phase == "concluded" else None,
+        "pending": pending,
+        "asked": asked,
+        "adopted_findings": findings,
+        "candidates": [c.model_dump() for c in candidates],
+        "applied_turn_ids": [*view.get("applied_turn_ids", []), turn_id],
+        "last_applied_question_id": old_pending["question_id"] if answered_pending else None,
+    }
+
+
+async def review_case_projection(
+    view, *, case_id, turn_id, findings, correction=None, user_id="", deps=None
+):
+    """用已结论案件快照重算，不虚构回答或恢复已结束的子图。调用方保存返回的投影。"""
+    if view.get("pending"):
+        raise ValueError("尚有待答问题，须在原诊断子图内更新")
+    return await _evaluate_case(
+        view,
+        case_id=case_id,
+        turn_id=turn_id,
+        findings=findings,
+        text=correction or "",
+        user_id=user_id or view.get("user_id", ""),
+        deps=deps,
+        review=True,
+        correction=bool(correction),
+    )
+
+
+async def _save_projection(view, turn_id):
+    from src.modules.alm.case_store import save_projection
+
+    await save_projection(view["case_id"], view, turn_id)
+
+
 def build_triage_session_graph(deps: TriageDeps):
     """构建多轮分诊会话子图（编译产物，作为父图的 triage 节点）。"""
 
-    async def _intake(state: TriageSessionState) -> dict:
+    async def _intake(state: TriageSessionState, config: RunnableConfig) -> dict:
         """首轮入口：从父图 task_scope 初始化引擎字段 + 加载词表。
 
         每次诊断（子图每次被进入）都全新跑一遍 —— P4 保证无残留。
         """
         scope = state.task_scope or {}
-        vocabulary = await load_phenomenon_vocabulary(scope.get("business_line", ""))
+        config_values = config.get("configurable", {})
+        case_id = scope.get("case_id") or config_values.get("case_id")
+        business_line = scope.get("business_line") or ""
+        vocabulary = await load_phenomenon_vocabulary(business_line) if business_line or (not scope.get("user_id") and not case_id) else ""
         logger.info(
             f"[TRIAGE-SG] intake session={scope.get('session_id')} "
             f"role={scope.get('viewer_role')} line={scope.get('business_line')}"
         )
+        case_view = {}
+        case_input = {}
+        if case_id:
+            case_view = {
+                "case_id": case_id,
+                "business_line": scope.get("business_line") or "",
+                "user_id": scope.get("user_id") or "",
+            }
+            case_input = {
+                "turn_id": scope.get("turn_id") or config_values.get("turn_id") or f"{case_id}:open",
+                "answer": _get_last_human_message(state.messages),
+            }
         return {
+            "case_view": case_view,
+            "case_input": case_input,
             "round": 0,
             "phase": TriagePhase.EXTRACT,
             "viewer_role": scope.get("viewer_role") or "customer",
+            "owner_domain_id": scope.get("owner_domain_id"),
+            "access_version": scope.get("access_version", 1),
             "business_line": scope.get("business_line") or "",
             "user_id": scope.get("user_id") or "",
             "session_id": scope.get("session_id") or "",
@@ -114,9 +341,11 @@ def build_triage_session_graph(deps: TriageDeps):
             logger.info(f"[TRIAGE-SG] 用户退出诊断 round={state.round}")
             return {
                 "phase": TriagePhase.END,
-                "messages": [AIMessage(
-                    content="分诊已按你的要求退出，本轮诊断作废。如需重新诊断，请直接描述故障现象。"
-                )],
+                "messages": [
+                    AIMessage(
+                        content="分诊已按你的要求退出，本轮诊断作废。如需重新诊断，请直接描述故障现象。"
+                    )
+                ],
             }
 
         # 回答入历史 + 轮次推进（与旧 run_triage 的逐轮语义一致：
@@ -131,6 +360,84 @@ def build_triage_session_graph(deps: TriageDeps):
             return "end"
         return "parse_answer"
 
+    async def _case_evaluate(state: TriageSessionState):
+        view, event = state.case_view, state.case_input
+        turn_id, text = event["turn_id"], event["answer"]
+        if is_triage_exit(text) and view.get("pending"):
+            view = {
+                **view,
+                "pending": None,
+                "phase": "exited",
+                "suggestion": "已退出本次故障诊断。",
+                "revision": max(view["revision"], event.get("revision", 0)) + 1,
+                "applied_turn_ids": [*view["applied_turn_ids"], turn_id],
+            }
+        else:
+            view = await _evaluate_case(
+                view,
+                case_id=view["case_id"],
+                turn_id=turn_id,
+                text=text,
+                user_id=state.user_id,
+                deps=deps,
+                correction=event.get("action") == "correct",
+                findings=event.get("findings", view.get("adopted_findings", [])),
+                base_revision=event.get("revision", 0),
+                vocabulary=state.phenomenon_vocabulary,
+                ctx=UserContext(user_id=state.user_id, role=state.viewer_role,
+                                owner_domain_id=state.owner_domain_id, business_line=state.business_line,
+                                access_version=state.access_version),
+            )
+        return {"case_view": view}
+
+    async def _case_publish(state: TriageSessionState):
+        view = state.case_view
+        await _save_projection(view, state.case_input["turn_id"])
+        if not view["pending"]:
+            return {"messages": [AIMessage(content=view["suggestion"])]}
+        return {}
+
+    async def _case_wait(state: TriageSessionState):
+        view = state.case_view
+        pending = view["pending"]
+        # The HTTP entry normally rejects stale answers before resume. If a replay
+        # still supplies one, park on the same question; throwing after interrupt
+        # would leave that stale resume value in the node's replay sequence.
+        while True:
+            answer = interrupt(
+                {
+                    **_interrupt_payload(view["round"] + 1, pending["text"]),
+                    "case_id": view["case_id"],
+                    "question_id": pending["question_id"],
+                    "slot_id": pending["slot_id"],
+                }
+            )
+            if isinstance(answer, str):
+                # Old UI and the explicit exit/switch tokens remain supported.
+                answer = {
+                    "answer": answer,
+                    "case_id": view["case_id"],
+                    "question_id": pending["question_id"],
+                    "turn_id": slots.stable_id(
+                        view["case_id"], pending["question_id"], view["revision"], answer
+                    ),
+                }
+            if (
+                isinstance(answer, dict)
+                and isinstance(answer.get("turn_id"), str)
+                and answer["turn_id"]
+                and isinstance(answer.get("answer"), str)
+                and answer.get("case_id") == view["case_id"]
+                and answer.get("question_id") == pending["question_id"]
+                and answer["turn_id"] not in view.get("applied_turn_ids", [])
+            ):
+                break
+        # The committed node output is also a recovery marker if the next node fails.
+        return {
+            "case_input": answer,
+            "messages": [HumanMessage(content=answer["answer"], id=answer["turn_id"])],
+        }
+
     async def _load_issue(state):       return await node_load_issue(state, deps)
     async def _extract(state):          return await node_extract_phenomena(state, deps)
     async def _check_safety(state):     return await node_check_safety(state, deps)
@@ -141,6 +448,9 @@ def build_triage_session_graph(deps: TriageDeps):
     async def _save_record(state):      return await node_save_record(state, deps)
 
     g = StateGraph(TriageSessionState)
+    g.add_node("case_evaluate", _case_evaluate)
+    g.add_node("case_publish", _case_publish)
+    g.add_node("case_wait", _case_wait)
     g.add_node("intake", _intake)
     g.add_node("load_issue", _load_issue)
     g.add_node("extract_phenomena", _extract)
@@ -154,7 +464,18 @@ def build_triage_session_graph(deps: TriageDeps):
 
     g.add_edge(START, "intake")
     g.add_edge("intake", "load_issue")
-    g.add_edge("load_issue", "extract_phenomena")
+    g.add_conditional_edges(
+        "load_issue",
+        lambda state: "case" if state.case_view else "legacy",
+        {"case": "case_evaluate", "legacy": "extract_phenomena"},
+    )
+    g.add_edge("case_evaluate", "case_publish")
+    g.add_conditional_edges(
+        "case_publish",
+        lambda state: "wait" if state.case_view.get("pending") else "done",
+        {"wait": "case_wait", "done": END},
+    )
+    g.add_edge("case_wait", "case_evaluate")
     g.add_edge("extract_phenomena", "check_safety")
     g.add_edge("parse_answer", "extract_phenomena")
 

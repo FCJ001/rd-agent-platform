@@ -3,17 +3,19 @@
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.alm.model import Phenomenon, RootCause, CausePhenomenon, OwnerDomain, DtcCode, AlmIssue
+from src.modules.alm.model import Phenomenon, RootCause, CausePhenomenon, OwnerDomain, DtcCode
+from src.core.deps import UserContext
+from src.core.permissions import visible_issue
 from src.utils.mask import mask_free_text
 
 
-async def load_issue_context(db: AsyncSession, issue_id: int) -> dict | None:
+async def load_issue_context(db: AsyncSession, issue_id: int, identity: UserContext) -> dict | None:
     """加载问题单上下文：标题、描述、DTC 快照。
 
     标题/描述是自由文本，可能嵌着完整 VIN/手机号 —— 进 LLM 前兜底打码，
     兜住存量数据未脱敏的情况（新数据在 sync/webhook 写入路径已脱敏）。
     """
-    issue = await db.get(AlmIssue, issue_id)
+    issue = await visible_issue(db, identity, issue_id=issue_id)
     if issue is None:
         return None
     return {
@@ -125,6 +127,7 @@ async def save_triage_result(db: AsyncSession, result: dict) -> int:
 
     params = {
         "source_issue_id": result.get("issue_id"),
+        "access_version": result.get("access_version", 1),
         "session_id": result.get("session_id", ""),
         # 归属与作用域：空值一律落 NULL（不是空串）—— 检索侧对 NULL 的
         # fail-closed 语义就是靠这个区分的
@@ -148,13 +151,13 @@ async def save_triage_result(db: AsyncSession, result: dict) -> int:
     await db.execute(
         sa_text("""
             INSERT INTO ai_triage_results
-                (id, source_issue_id, user_id, business_line,
+                (id, source_issue_id, user_id, access_version, business_line,
                  session_id, raw_input,
                  confirmed_phenomena, denied_phenomena,
                  candidate_causes, primary_cause_code, primary_confidence,
                  suggest_domain_id, total_rounds, force_conclude)
             VALUES
-                (:id_val, :source_issue_id, :user_id, :business_line,
+                (:id_val, :source_issue_id, :user_id, :access_version, :business_line,
                  :session_id, :raw_input,
                  :confirmed_phenomena, :denied_phenomena,
                  :candidate_causes, :primary_cause_code, :primary_confidence,

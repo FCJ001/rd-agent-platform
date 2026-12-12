@@ -160,7 +160,7 @@ async def test_transport_switch_wiring(fake_chatbi_mcp, monkeypatch):
         message="Q3关闭率趋势", runtime=SimpleNamespace(context=_ctx())
     )
     assert "经MCP" in answer
-    assert calls["mcp"][1] == "u-bridge:s-1"  # session_id 组装与 HTTP 路径一致
+    assert calls["mcp"][1] == _ctx().thread_key("s-1")  # session_id 组装与 HTTP 路径一致
 
     # 默认配置（BI_TRANSPORT=http）不碰 MCP 桥接
     async def _fail_mcp(*a, **k):

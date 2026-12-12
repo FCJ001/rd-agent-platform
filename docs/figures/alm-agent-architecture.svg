@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">汽车研发质量协同台 · 系统架构</title>
+  <desc id="desc">面试版 V1 目标架构。工程师通过 ALM 工作台发起请求。会话入口把新任务交给 Supervisor，把答复或更正交给分诊子图，把挂起期间的插问交给无状态旁路助手。分诊子图独占槽位、候选和待答问题。报告工具输出带来源的发现，人工采纳才产生案件证据事件。底部列出数据存储和混合请求的处理顺序。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="8.7" refY="5" orient="auto"><path d="M1 1 9 5 1 9Z" fill="#435b70"/></marker>
+    <marker id="evidence" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="8.7" refY="5" orient="auto"><path d="M1 1 9 5 1 9Z" fill="#965222"/></marker>
+    <style>
+      text{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#162f42}
+      .title{font-size:39px;font-weight:700}.subtitle{font-size:20px;fill:#425a6a}
+      .label{font-size:16px;font-weight:600}.role{font-size:25px;font-weight:650}
+      .mid{font-size:20px;font-weight:600}.detail{font-size:18px}.small{font-size:17px}
+      .soft{fill:#425a6a}.teal{fill:#00635f}.brown{fill:#844815}.white{fill:#fff}
+      .line{fill:none;stroke:#435b70;stroke-width:2}.go{fill:none;stroke:#435b70;stroke-width:2;marker-end:url(#arrow)}
+      .event{fill:none;stroke:#965222;stroke-width:2.5;stroke-dasharray:6 4;marker-end:url(#evidence)}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#f7f9f9"/>
+  <rect x="48" y="27" width="6" height="64" rx="3" fill="#008079"/>
+  <text x="72" y="61" class="title">汽车研发质量协同台</text>
+  <text x="73" y="91" class="subtitle">多 Agent 编排与槽位驱动的故障分诊</text>
+  <text x="1552" y="55" text-anchor="end" class="mid">V1.0 目标架构</text>
+  <text x="1552" y="83" text-anchor="end" class="small soft">首版场景 · 车机黑屏</text>
+
+  <!-- 请求入口与响应 -->
+  <rect x="48" y="113" width="385" height="74" rx="10" fill="#15374b"/>
+  <text x="71" y="145" class="role white">研发工程师 · ALM 工作台</text>
+  <text x="72" y="172" class="small white">描述故障、看报告、采纳证据、核对草稿</text>
+  <path d="M434 136 H541" class="go"/>
+  <path d="M542 164 H435" class="go"/>
+  <rect x="453" y="123" width="68" height="22" rx="3" fill="#f7f9f9"/>
+  <rect x="453" y="153" width="68" height="21" rx="3" fill="#f7f9f9"/>
+  <text x="487" y="141" text-anchor="middle" class="label">请求</text>
+  <text x="487" y="169" text-anchor="middle" class="label">SSE</text>
+  <rect x="544" y="113" width="1008" height="74" rx="10" fill="#e8eff2" stroke="#b8cbd1"/>
+  <text x="570" y="145" class="role">FastAPI 会话入口</text>
+  <text x="571" y="172" class="detail soft">校验身份、业务线与案件，读取活跃任务和待答问题，再按本轮意图分流</text>
+
+  <!-- 三种控制路径 -->
+  <path d="M1048 187 V207 M252 207 H1282" class="line"/>
+  <path d="M252 207 V233" class="go"/><path d="M726 207 V233" class="go"/><path d="M1282 207 V233" class="go"/>
+  <rect x="48" y="236" width="408" height="98" rx="9" fill="white" stroke="#c5d3d8"/>
+  <text x="70" y="261" class="label teal">新任务</text>
+  <text x="70" y="292" class="role">Supervisor 调度 Agent</text>
+  <text x="70" y="319" class="small soft">选择故障分诊、报告、历史或变更任务</text>
+  <rect x="482" y="236" width="491" height="98" rx="9" fill="white" stroke="#c5d3d8"/>
+  <text x="504" y="261" class="label teal">回答或更正</text>
+  <text x="504" y="292" class="role">处理当前案件</text>
+  <text x="504" y="319" class="small soft">按问题 ID 恢复追问，或按观察记录处理更正</text>
+  <rect x="1019" y="236" width="533" height="98" rx="9" fill="white" stroke="#c5d3d8"/>
+  <text x="1042" y="261" class="label brown">分诊期间插问</text>
+  <text x="1042" y="292" class="role">无状态旁路 Agent</text>
+  <text x="1042" y="319" class="small soft">继承用户权限，独立处理插问，保留主任务断点</text>
+
+  <path d="M252 334 V374" class="go"/><text x="265" y="361" class="label soft">启动分诊</text>
+  <path d="M726 334 V374" class="go"/><text x="739" y="361" class="label soft">更新主任务</text>
+  <path d="M1282 334 V374" class="go"/><text x="1295" y="361" class="label soft">按需调用</text>
+
+  <!-- 有状态的主任务 -->
+  <rect x="48" y="377" width="925" height="277" rx="12" fill="#edf7f4" stroke="#75aaa3" stroke-width="1.5"/>
+  <text x="72" y="417" class="role teal">LangGraph 分诊子图</text>
+  <text x="946" y="415" text-anchor="end" class="label teal">有效诊断状态由此更新</text>
+  <rect x="72" y="440" width="257" height="71" rx="7" fill="white" stroke="#bfd7d2"/>
+  <text x="88" y="469" class="mid">抽取与合并槽位</text>
+  <text x="88" y="494" class="small soft">记录来源、否认和更正</text>
+  <path d="M329 476 H359" class="go"/>
+  <rect x="362" y="440" width="252" height="71" rx="7" fill="white" stroke="#bfd7d2"/>
+  <text x="378" y="469" class="mid">召回与排序候选</text>
+  <text x="378" y="494" class="small soft">图谱召回，按证据评分</text>
+  <path d="M614 476 H644" class="go"/>
+  <rect x="647" y="440" width="302" height="71" rx="7" fill="white" stroke="#bfd7d2"/>
+  <text x="663" y="469" class="mid">决定下一步</text>
+  <text x="663" y="494" class="small soft">选一个待答槽，或给阶段性建议</text>
+  <text x="73" y="548" class="label teal">首版槽位</text>
+  <text x="172" y="548" class="detail">主要现象　·　恢复方式　·　现场听感　·　发生条件　·　故障码</text>
+  <path d="M73 567 H949" stroke="#bad4ce"/>
+  <text x="73" y="595" class="mid teal">输出到工作台</text>
+  <text x="218" y="595" class="detail">待答问题 / 排查建议 / 待补证项</text>
+  <text x="73" y="630" class="small soft">有待答问题时保存检查点；获得新事实后重新评估，草稿按版本保留依据。</text>
+
+  <!-- 旁路的工具与证据 -->
+  <rect x="1019" y="377" width="533" height="277" rx="12" fill="#fbf5eb" stroke="#d6bc97" stroke-width="1.5"/>
+  <text x="1042" y="417" class="role brown">专项工具与工作流</text>
+  <text x="1528" y="415" text-anchor="end" class="label brown">Supervisor 也可直接调用</text>
+  <text x="1042" y="454" class="mid">报告解读</text>
+  <text x="1042" y="482" class="detail soft">返回观测内容、报告编号和原文位置</text>
+  <text x="1042" y="515" class="small soft">其他入口：历史检索、去重、知识、变更影响</text>
+  <path d="M1042 536 H1529" stroke="#d9c6ad"/>
+  <text x="1042" y="574" class="mid brown">工程师采纳 → 案件证据事件</text>
+  <text x="1042" y="605" class="detail">L14 显示服务重连，可作为排查依据。</text>
+  <text x="1042" y="633" class="small soft">只查看报告时保留原追问；媒体心跳不能代填听感。</text>
+  <path d="M1019 570 H976" class="event"/>
+
+  <!-- 存储职责 -->
+  <text x="48" y="698" class="mid">数据与状态</text>
+  <path d="M174 690 H1552" stroke="#c8d4d8"/>
+  <g fill="white" stroke="#c5d3d8">
+    <rect x="48" y="718" width="360" height="68" rx="7"/>
+    <rect x="429" y="718" width="360" height="68" rx="7"/>
+    <rect x="810" y="718" width="360" height="68" rx="7"/>
+    <rect x="1191" y="718" width="361" height="68" rx="7"/>
+  </g>
+  <text x="64" y="745" class="mid">Redis</text><text x="64" y="771" class="small soft">会话锁、分诊检查点与恢复</text>
+  <text x="445" y="745" class="mid">Neo4j</text><text x="445" y="771" class="small soft">现象、候选根因及其关联</text>
+  <text x="826" y="745" class="mid">PostgreSQL</text><text x="826" y="771" class="small soft">案件证据、来源与版本化草稿</text>
+  <text x="1207" y="745" class="mid">Milvus</text><text x="1207" y="771" class="small soft">历史相似问题的向量检索</text>
+
+  <!-- 用一条复合请求解释两条路径的执行顺序 -->
+  <rect x="48" y="811" width="1504" height="66" fill="#15374b" rx="8"/>
+  <text x="69" y="852" class="mid white">“声音正常，顺便读报告”</text>
+  <path d="M358 828 V859" stroke="#668291"/>
+  <text x="382" y="851" class="detail white">先填听感并消费原追问</text>
+  <text x="620" y="851" class="detail white">→</text>
+  <text x="661" y="851" class="detail white">旁路解读报告</text>
+  <text x="812" y="851" class="detail white">→</text>
+  <text x="855" y="851" class="detail white">返回最新待办；报告失败只重试报告</text>
+</svg>

@@ -17,7 +17,9 @@
 from src.core.logger import logger
 from src.infra.milvus_client import get_milvus_client_alias
 
-COLLECTION_NAME = "alm_issue_dedup"
+from src.core.config import get_settings
+
+COLLECTION_NAME = "alm_issue_dedup" + ("_qwen3_8b" if get_settings().OPENCODE_API_KEY else "")
 EMBEDDING_DIMS = 1024  # text-embedding-v3
 SEARCH_TOP_K = 20      # ANN 召回条数，结构化门槛再过滤
 

@@ -11,7 +11,7 @@
 #   权限主数据在平台侧，这里再存一份就是第二份事实。
 # ============================================================
 
-from sqlalchemy import Boolean, ForeignKey, Index, String
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.base_model import BaseModel
@@ -28,6 +28,7 @@ class User(BaseModel):
     business_line: Mapped[str | None] = mapped_column(String(10), comment="所属业务线（业务角色按此过滤）")
     owner_domain_id: Mapped[int | None] = mapped_column(ForeignKey("owner_domains.id", ondelete="SET NULL"),
                                                         comment="所属责任域（工程师按此过滤）")
+    access_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, comment="是否启用")
 
     __table_args__ = (Index("ix_users_role", "role_type"),)

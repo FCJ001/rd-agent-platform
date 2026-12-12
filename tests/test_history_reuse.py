@@ -74,7 +74,7 @@ class _Recorder:
         self.calls = []
         self.by_level = by_level or {}
 
-    def __call__(self, keywords, user_id, business_line, scope, level, limit):
+    def __call__(self, keywords, user_id, business_line, scope, level, limit, access_version):
         self.calls.append({
             "keywords": keywords, "user_id": user_id,
             "business_line": business_line, "scope": scope, "level": level,

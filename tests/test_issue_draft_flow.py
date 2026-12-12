@@ -6,7 +6,7 @@
 #   2. call_confirm_issue：属主校验（IDOR）/ 幂等 / 惰性过期 / 诚实失败
 #   3. 作用域来自用户上下文，LLM 传值只是兜底
 #
-# ★ 不碰数据库：_save_draft/_load_draft/_mark_draft 被 monkeypatch。
+# ★ 不碰数据库：_save_draft/_load_draft/_expire_draft 被 monkeypatch。
 # ============================================================
 
 import types
@@ -32,7 +32,7 @@ def _draft(
     age_seconds: float = 60.0,
 ):
     return types.SimpleNamespace(
-        id=draft_id, user_id=user_id, session_id="s1",
+        id=draft_id, user_id=user_id, session_id="s1", access_version=1,
         title="中控屏黑屏", description="高速上出现两次", severity="normal",
         business_line="ev", source="engineer", owner_domain_id=None,
         status=status, issue_no=None,
@@ -49,15 +49,15 @@ def recorder(monkeypatch):
         rec["saved"].append(payload)
         return 101
 
-    async def fake_load(draft_id):
+    async def fake_load(draft_id, ctx):
         return rec["draft"] if draft_id == 101 else None
 
-    async def fake_mark(draft_id, status, issue_no=None):
-        rec["marked"].append((draft_id, status, issue_no))
+    async def fake_expire(draft_id):
+        rec["marked"].append(draft_id)
 
     monkeypatch.setattr(pt, "_save_draft", fake_save)
     monkeypatch.setattr(pt, "_load_draft", fake_load)
-    monkeypatch.setattr(pt, "_mark_draft", fake_mark)
+    monkeypatch.setattr(pt, "_expire_draft", fake_expire)
     return rec
 
 
@@ -104,19 +104,22 @@ async def test_create_validates_before_save(recorder):
 
 # ── 2. 确认提交 ──────────────────────────────────────────────────────────
 
-async def test_confirm_happy_path(recorder, monkeypatch):
-    """本人 + pending + 未过期 + 平台已接 → 提交并关草稿。"""
-    monkeypatch.setattr(pt, "_platform_ready", lambda: True)
+@pytest.mark.parametrize("configured", [True, False])
+async def test_confirm_requires_actual_receipt(recorder, monkeypatch, configured):
+    monkeypatch.setattr(pt.settings, "PLATFORM_ALM_API_URL", "https://alm.example.test" if configured else "")
     reply = await _call(pt.call_confirm_issue, draft_id=101, runtime=_FakeRuntime(_ctx()))
-    assert "已确认并提交" in reply
-    assert recorder["marked"] == [(101, "submitted", None)]
+    assert "未提交到 ALM" in reply
+    assert recorder["marked"] == []
 
 
 async def test_confirm_idempotent(recorder):
     """已提交的草稿再次确认 → 拒绝且不改状态。"""
     recorder["draft"] = _draft(status="submitted", age_seconds=60)
     reply = await _call(pt.call_confirm_issue, draft_id=101, runtime=_FakeRuntime(_ctx()))
-    assert "已提交过" in reply
+    assert "缺少 ALM 回执" in reply
+    recorder["draft"].issue_no = "ISS-101"
+    reply = await _call(pt.call_confirm_issue, draft_id=101, runtime=_FakeRuntime(_ctx()))
+    assert "已提交过（单号 ISS-101）" in reply
     assert recorder["marked"] == []
 
 
@@ -133,7 +136,7 @@ async def test_confirm_expired_lazily(recorder):
     recorder["draft"] = _draft(age_seconds=pt.settings.ISSUE_DRAFT_TTL_SECONDS + 60)
     reply = await _call(pt.call_confirm_issue, draft_id=101, runtime=_FakeRuntime(_ctx()))
     assert "已过期" in reply
-    assert recorder["marked"] == [(101, "expired", None)]
+    assert recorder["marked"] == [101]
 
 
 async def test_confirm_already_expired(recorder):
@@ -148,12 +151,16 @@ async def test_confirm_nonexistent(recorder):
     assert "不存在" in reply
 
 
-async def test_confirm_dev_placeholder_honest_failure(recorder, monkeypatch):
-    """平台未接入：诚实告知没建单 + 关闭草稿防重复确认。"""
-    monkeypatch.setattr(pt, "_platform_ready", lambda: False)
-    reply = await _call(pt.call_confirm_issue, draft_id=101, runtime=_FakeRuntime(_ctx()))
-    assert "没有**真正**创建问题单" in reply or "**没有**真正创建问题单" in reply
-    assert recorder["marked"] == [(101, "submitted", None)]  # 草稿关闭防重放
+@pytest.mark.parametrize("api_url", ["", "https://alm.example.test"])
+async def test_close_requires_actual_receipt(monkeypatch, api_url):
+    async def visible(ctx, issue_no):
+        return True
+
+    monkeypatch.setattr(pt, "_visible_issue_number", visible)
+    monkeypatch.setattr(pt.settings, "PLATFORM_ALM_API_URL", api_url)
+    reply = await _call(pt.call_close_issue, issue_no="ISS-101", root_cause="显示服务",
+                        fix_action="完成复测", runtime=_FakeRuntime(_ctx()))
+    assert "尚未提交到 ALM" in reply and "已提交结案建议" not in reply
 
 
 def test_platform_tools_registry_updated():

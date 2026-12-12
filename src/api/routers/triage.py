@@ -1,6 +1,8 @@
 """分诊 API Router。POST /api/v1/triage"""
 
+import re
 from contextlib import nullcontext
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -27,7 +29,7 @@ _triage_rate_limit = rate_limit("triage", limit=20, window_seconds=60)
 class TriageRequest(BaseModel):
     raw_input: str = Field(..., max_length=8000, description="故障描述（口语），如'车机偶尔黑屏'")
     session_id: str | None = Field(None, max_length=100, description="继续追问时传入上次返回的 session_id")
-    issue_id: int | None = Field(None, description="关联问题单 ID")
+    issue_id: int | None = Field(None, gt=0, description="关联问题单 ID")
 
 
 # ── 响应体 ──
@@ -77,7 +79,13 @@ async def triage(
     ★ 会话 key 以认证用户开头（user_id:session_id）：REST 路径与 chat 工具的
       thread 规范一致，且别人猜到 session_id 也拿不到他人的会话状态。
     """
-    thread_key = f"{user.user_id}:{req.session_id}" if req.session_id else None
+    sid = req.session_id or uuid4().hex
+    if re.fullmatch(r"[^:]+:a[0-9]+:[0-9a-f]{40}", sid):
+        if not sid.startswith(f"{user.user_id}:a{user.access_version}:"):
+            raise BizException("本次诊断不属于当前员工权限范围", ERR_PERMISSION_DENIED)
+        thread_key = sid
+    else:
+        thread_key = user.thread_key(sid)
     # 进 LLM / 日志 / 落库前统一脱敏（chat 入口同规）；日志不打原文
     masked_input = mask_free_text(req.raw_input)
     logger.info(f"[TRIAGE] user={user.user_id} session={req.session_id or 'new'} input={masked_input[:80]}")
@@ -95,13 +103,13 @@ async def triage(
     #   原来这里只有全局闸门 —— 限总量不挡具体谁，挡不住这个。
     #   新建会话（无 session_id）不锁：session_id 由 diagnose 现场生成，
     #   不存在第二个请求能摸到它。
-    lock_cm = session_lock(thread_key) if thread_key else nullcontext()
+    lock_cm = session_lock(thread_key) if req.session_id else nullcontext()
     try:
         async with triage_gate():
             async with lock_cm:
                 # 从 store 恢复上一轮状态（如有）
                 existing_state = None
-                if thread_key:
+                if req.session_id:
                     store = TriageSessionStore(get_checkpointer_redis())
                     progress = await store.load(thread_key)
                     if progress:
@@ -112,6 +120,8 @@ async def triage(
                     session_id=thread_key,
                     issue_id=req.issue_id,
                     existing_state=existing_state,
+                    viewer_role=user.role, owner_domain_id=user.owner_domain_id, access_version=user.access_version,
+                    business_line=user.business_line or "", user_id=user.user_id,
                 )
 
                 # 未收敛 → 落盘进度供下一轮；收敛/超轮 → 清掉进度。
@@ -199,7 +209,7 @@ async def submit_feedback(req: FeedbackRequest, user: UserContext = Depends(get_
     import json
 
     owner = req.session_id.split(":", 1)[0] if ":" in req.session_id else None
-    if owner != user.user_id and user.role != "admin":
+    if owner and owner != user.user_id:
         raise BizException("只能反馈本人会话的诊断结论", ERR_PERMISSION_DENIED)
     from sqlalchemy import text as sa_text
     from src.infra.db import AsyncSessionLocal
@@ -214,16 +224,17 @@ async def submit_feedback(req: FeedbackRequest, user: UserContext = Depends(get_
         if req.record_id is not None:
             target_sql = (
                 "SELECT id, confirmed_phenomena, primary_cause_code FROM ai_triage_results "
-                "WHERE id = :record_id AND session_id = :session_id"
+                "WHERE id = :record_id AND session_id = :session_id AND user_id = :uid AND access_version = :version"
             )
             target_params = {"record_id": req.record_id, "session_id": req.session_id}
         else:
             # 不带 id 时取最新一行 —— 用户刚看到的那条结论
             target_sql = (
                 "SELECT id, confirmed_phenomena, primary_cause_code FROM ai_triage_results "
-                "WHERE session_id = :session_id ORDER BY id DESC LIMIT 1"
+                "WHERE session_id = :session_id AND user_id = :uid AND access_version = :version ORDER BY id DESC LIMIT 1"
             )
             target_params = {"session_id": req.session_id}
+        target_params.update(uid=int(user.user_id), version=user.access_version)
         row = (await db.execute(sa_text(target_sql), target_params)).fetchone()
         if row is None:
             logger.warning(
@@ -237,12 +248,13 @@ async def submit_feedback(req: FeedbackRequest, user: UserContext = Depends(get_
         await db.execute(
             sa_text(
                 "UPDATE ai_triage_results SET adopted = :adopted, feedback_comment = :comment, "
-                "updated_at = NOW() WHERE id = :target_id AND session_id = :session_id"
+                "updated_at = NOW() WHERE id = :target_id AND session_id = :session_id AND user_id = :uid AND access_version = :version"
             ),
             {
                 "adopted": req.adopted,
                 "comment": req.comment,
                 "target_id": target_id,
+                "uid": int(user.user_id), "version": user.access_version,
                 "session_id": req.session_id,
             },
         )

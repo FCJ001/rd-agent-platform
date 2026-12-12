@@ -14,6 +14,7 @@
 #   加一个 JWT 分支即可，所有调用方一行不改。
 # ============================================================
 
+import hashlib
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 
@@ -24,6 +25,7 @@ from src.core.auth import verify_user_token
 from src.core.config import get_settings
 from src.core.exceptions import (
     ERR_TOKEN_INVALID,
+    ERR_ACCESS_CHANGED,
     ERR_USER_INACTIVE,
     ERR_USER_NOT_FOUND,
     BizException,
@@ -55,12 +57,22 @@ class UserContext:
     business_line: str | None = None    # 业务角色按此过滤
     owner_domain_id: int | None = None  # 工程师按此过滤
     real_name: str | None = None
+    # Per-turn execution context, assigned by the authenticated chat entry.
+    case_id: str | None = None
+    turn_id: str | None = None
+    slot_mode: bool = False
+    access_version: int = 1
+
+    def thread_key(self, session_id: str) -> str:
+        digest = hashlib.sha256(session_id.encode()).hexdigest()[:40]
+        return f"{self.user_id}:a{self.access_version}:{digest}"
 
 
 async def get_current_user(
     x_auth_token: str = Header("", alias="X-Auth-Token"),
     x_user_id: str = Header("", alias="X-User-Id"),
     x_session_id: str = Header("", alias="X-Session-Id"),
+    x_access_version: str = Header("", alias="X-Access-Version"),
     db: AsyncSession = Depends(get_db),
 ) -> AsyncGenerator[UserContext, None]:
     """解析请求身份 → 查 users 表 → 构造 UserContext。见文件头注释。
@@ -95,6 +107,8 @@ async def get_current_user(
     if not user.is_active:
         raise BizException(f"用户已停用：{user.username}", ERR_USER_INACTIVE)
 
+    if x_access_version and x_access_version != str(user.access_version):
+        raise BizException("员工权限已更新，请重新登录工作台。", ERR_ACCESS_CHANGED)
     logger.debug(f"身份注入 user={user.username} role={user.role_type} "
                  f"line={user.business_line} domain={user.owner_domain_id}")
 
@@ -105,9 +119,13 @@ async def get_current_user(
         business_line=user.business_line,
         owner_domain_id=user.owner_domain_id,
         real_name=user.real_name,
+        access_version=user.access_version,
     )
 
     # 作用域在整个请求生命周期内有效（含 LLM 工具调用、图节点里的 DB 访问），
     # 响应结束后由 FastAPI 执行清理，恢复进入前的值
-    with business_line_scope(user.business_line):
+    # Release the identity lookup transaction. The next query begins inside
+    # this employee’s scope, so the PostgreSQL RLS hook sees the current line.
+    await db.commit()
+    with business_line_scope(ctx.business_line):
         yield ctx

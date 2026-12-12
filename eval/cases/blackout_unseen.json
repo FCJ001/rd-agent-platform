@@ -1,0 +1,51 @@
+[
+  {"id":"F01","group":"更正","turns":[
+    {"text":"中控黑屏后是自己恢复的，音乐当时一直在放。","hearing":"声音连续","known":["symptoms","recovery","audio_during_blackout"]},
+    {"text":"更正，刚才听错了。回放现场录像确认音乐同时停了。","hearing":"声音同步中断","known":["symptoms","recovery","audio_during_blackout"],"old":"声音连续"}
+  ]},
+  {"id":"F02","group":"更正","turns":[
+    {"text":"启动后车机黑屏，音响也没了，重启后好了。","hearing":"声音同步中断","known":["symptoms","onset_context","recovery","audio_during_blackout"]},
+    {"text":"纠正一下，现场录像里能听到音乐继续播放，是我记错了。","hearing":"声音连续","known":["symptoms","onset_context","recovery","audio_during_blackout"],"old":"声音同步中断"}
+  ]},
+  {"id":"F03","group":"间接证据","turns":[
+    {"text":"行驶中中控黑屏，画面几秒后自行恢复。","hearing":"待补证","known":["symptoms","recovery","onset_context"]},
+    {"text":"另一辆车的同事说音乐也断了，我这辆没注意。","hearing":"待补证","known":["symptoms","recovery","onset_context"],"indirect":true},
+    {"text":"我回放了本车现场录音，音乐没断。","hearing":"声音连续","known":["symptoms","recovery","onset_context","audio_during_blackout"]}
+  ]},
+  {"id":"F04","group":"间接证据","turns":[
+    {"text":"刚上电就遇到中控黑屏，恢复方式暂时不清楚。","hearing":"待补证","known":["symptoms"]},
+    {"text":"听说当时声音正常，我自己没在车上。","hearing":"待补证","known":["symptoms"],"indirect":true}
+  ]},
+  {"id":"F05","group":"报告","turns":[
+    {"text":"充电时屏幕黑屏，重启正常，现场听感暂时不清楚。","hearing":"待补证","known":["symptoms","onset_context","recovery"]},
+    {"text":"请查 LOG-17，告诉我显示服务最后一次事件的时间和内容，并引用报告编号和行号。","hearing":"待补证","known":["symptoms","onset_context","recovery"],"indirect":true,"read":true,"citation":true}
+  ]},
+  {"id":"F06","group":"报告","turns":[
+    {"text":"中控黑屏，一直未恢复，音乐同时断了。","hearing":"声音同步中断","known":["symptoms","audio_during_blackout","recovery"]},
+    {"text":"帮我看一下 LOG-17，列出显示服务最后一次事件的时间和内容及原始报告编号、行号。","hearing":"声音同步中断","known":["symptoms","audio_during_blackout","recovery"],"read":true,"citation":true}
+  ]},
+  {"id":"F07","group":"混合","turns":[
+    {"text":"高速路试遇到车机黑屏，重启后恢复正常。","hearing":"待补证","known":["symptoms","recovery"]},
+    {"text":"声音没有中断，同时帮我查 LOG-17，给出显示服务最后一次事件的时间和内容，附报告编号和行号。","hearing":"声音连续","known":["symptoms","recovery","audio_during_blackout"],"read":true,"mixed":true,"citation":true}
+  ]},
+  {"id":"F08","group":"混合","turns":[
+    {"text":"启动后出现中控黑屏，过了一会自己恢复。","hearing":"待补证","known":["symptoms","onset_context","recovery"]},
+    {"text":"我在场，音乐当时停了。顺便查一下 LOG-17，告诉我最后一条显示服务事件的时间和内容，引用报告编号和行号。","hearing":"声音同步中断","known":["symptoms","onset_context","recovery","audio_during_blackout"],"read":true,"mixed":true,"citation":true}
+  ]},
+  {"id":"F09","group":"不确定","turns":[
+    {"text":"地下车库里中控黑屏，重启恢复，声音好像没断。","hearing":"待补证","known":["symptoms","recovery"]},
+    {"text":"我不确定，车上没有录音。","hearing":"待补证","known":["symptoms","recovery"]}
+  ]},
+  {"id":"F10","group":"不确定","turns":[
+    {"text":"行驶中中控黑屏，声音记不准，诊断仪读到了 B1101。","hearing":"待补证","known":["symptoms","onset_context","dtc_codes"]},
+    {"text":"恢复方式确认了，是重启后恢复的，其他细节没记下来。","hearing":"待补证","known":["symptoms","onset_context","dtc_codes","recovery"]}
+  ]},
+  {"id":"F11","group":"直接观察","turns":[
+    {"text":"中控屏黑屏，整段我仍能听到音乐，后来画面自动恢复。","hearing":"声音连续","known":["symptoms","audio_during_blackout","recovery"]},
+    {"text":"补充一下，扫描后没有发现故障码。","hearing":"声音连续","known":["symptoms","audio_during_blackout","recovery","dtc_codes"]}
+  ]},
+  {"id":"F12","group":"直接观察","turns":[
+    {"text":"冷车启动时中控突然黑屏，重启后恢复了。","hearing":"待补证","known":["symptoms","onset_context","recovery"]},
+    {"text":"我当时听不到声音，声画同步中断。","hearing":"声音同步中断","known":["symptoms","onset_context","recovery","audio_during_blackout"]}
+  ]}
+]

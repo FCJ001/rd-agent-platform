@@ -106,10 +106,11 @@ class FakeSupervisor:
         return {"messages": [SimpleNamespace(content="收到")]}
 
     async def astream(self, payload, config=None, context=None, stream_mode=None):
+        # chunk 形态对齐 chat 层的双模式流：("messages", (msg_chunk, meta))
         self._enter()
         try:
             await asyncio.sleep(0.05)
-            yield (SimpleNamespace(content="收到"), {})
+            yield ("messages", (SimpleNamespace(content="收到"), {}))
         finally:
             self.inflight -= 1
 
@@ -122,9 +123,10 @@ class _BlockingSupervisor(FakeSupervisor):
         self.gate = asyncio.Event()
 
     async def astream(self, payload, config=None, context=None, stream_mode=None):
+        # chunk 形态对齐 chat 层的双模式流：("messages", (msg_chunk, meta))
         self._enter()
         try:
-            yield (SimpleNamespace(content="第一帧"), {})
+            yield ("messages", (SimpleNamespace(content="第一帧"), {}))
             await self.gate.wait()
         finally:
             self.inflight -= 1
@@ -278,7 +280,7 @@ async def test_chat_stream_rejects_concurrent_request(monkeypatch, fake_redis):
     # 钉住编排图开关：.env 灰度翻开后测试也读 .env，不钉会绕过 fake agent
     monkeypatch.setattr(chat_mod.settings, "SUBGRAPH_TRIAGE_ENABLED", False)
 
-    async with lk.session_lock("7:s1", prefix=lk.CHAT_LOCK_PREFIX):
+    async with lk.session_lock(USER.thread_key("s1"), prefix=lk.CHAT_LOCK_PREFIX):
         resp = await chat_mod.chat_stream(CHAT_REQ, USER, None)
         frames = [f async for f in resp.body_iterator]
 
@@ -312,7 +314,7 @@ async def test_chat_stream_releases_lock_on_client_disconnect(monkeypatch, fake_
     assert fake_redis.store == {}, "断连后锁必须已释放"
 
     # 释放的直接后果：同一会话可以立刻再进，而不是被 TTL 挡住
-    async with lk.session_lock("7:s1", prefix=lk.CHAT_LOCK_PREFIX):
+    async with lk.session_lock(USER.thread_key("s1"), prefix=lk.CHAT_LOCK_PREFIX):
         pass
 
 
@@ -364,7 +366,7 @@ async def test_rest_and_chat_triage_share_one_lock(monkeypatch, fake_redis):
 
     async def _chat_tool_side():
         # 等价于 call_triage_agent 里的 session_lock(thread_id)
-        async with lk.session_lock("7:s1"):
+        async with lk.session_lock(USER.thread_key("s1")):
             entered.set()
             await release_ev.wait()
 
@@ -392,7 +394,7 @@ async def test_rest_triage_new_session_skips_lock(monkeypatch, fake_redis):
         triage_mod.TriageRequest(raw_input="车机偶尔黑屏"), USER, None
     )
 
-    assert resp.data.session_id == "generated-session"
+    assert resp.data.session_id.startswith("7:a1:")
     assert fake_redis.store == {}, "新建会话不该占用任何会话锁"
 
 
@@ -405,7 +407,7 @@ async def test_rest_triage_persists_followup_while_locked(monkeypatch, fake_redi
     resp = await triage_mod.triage(TRIAGE_REQ, USER, None)
 
     assert resp.data.status == "asking"
-    assert store.saved == [("7:s1", "故障出现时车速多少？")]
+    assert store.saved == [(USER.thread_key("s1"), "故障出现时车速多少？")]
     assert store.cleared == []
 
 
@@ -421,5 +423,5 @@ async def test_rest_triage_clears_progress_after_converge(monkeypatch, fake_redi
     resp = await triage_mod.triage(TRIAGE_REQ, USER, None)
 
     assert resp.data.status == "converged"
-    assert store.cleared == ["7:s1"], "收敛后应清掉进度与挂起标记"
+    assert store.cleared == [USER.thread_key("s1")], "收敛后应清掉进度与挂起标记"
     assert store.saved == []

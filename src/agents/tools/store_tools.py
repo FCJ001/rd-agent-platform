@@ -1,78 +1,50 @@
-"""长期记忆工具：save_memory / search_memory，基于 MilvusStore。
-
-★ 语义边界（别越界，越界会让知识复用失效）：
-  这里存**关于人和车的事实** —— 车型、换过什么件、使用环境、用户偏好，
-  这类信息「属于这个人」，跨会话记住是有意义的。
-  **诊断结论不属于这里** —— 根因、现象、置信度这类知识必须能被同项目的
-  其他人复用，走 search_past_diagnoses（按业务线共享）。
-  把结论写进记忆 = 把它锁在个人名下，别人永远看不到。
-"""
-
-import time
+"""Cross-session presentation preferences for the authenticated employee."""
+from typing import Literal
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
-from src.core.logger import logger
+from src.agents.tools.injection_guard import Untrusted, untrusted_results
+from src.core.deps import UserContext
 
 
-def _get_user_id(runtime: ToolRuntime) -> str | None:
-    """从 thread_id 中提取用户 ID。thread_id 格式: {user_id}:{session_id}"""
-    if runtime.config.get("configurable"):
-        thread_id = runtime.config.get("configurable").get("thread_id", "")
-        if ":" in thread_id:
-            return thread_id.split(":")[0]
+Preference = Literal["先列日志行号", "先列排查建议", "使用简洁说明", "使用详细说明"]
+_KEYS = {"先列日志行号": "order", "先列排查建议": "order", "使用简洁说明": "detail", "使用详细说明": "detail"}
+
+
+def _employee_namespace(runtime):
+    ctx = getattr(runtime, "context", None)
+    if isinstance(ctx, UserContext) and ctx.user_id:
+        return ("employee_preferences", "v1", ctx.user_id)
     return None
 
 
 @tool
-async def save_memory(content: str, runtime: ToolRuntime) -> str:
-    """将**关于人和车的事实**保存到长期记忆，跨会话记住。
-    适用场景：车辆信息（车型/配置）、维修与更换记录、使用环境、用户偏好。
-    ★ 不要用它保存诊断结论（根因/现象/置信度）—— 结论由系统自动沉淀到
-      知识库，并可通过 search_past_diagnoses 在同项目内复用；写进记忆
-      只会让它变成只有你自己能看到的孤岛。
-
-    Args:
-        content: 要记住的内容，用一句话描述
-    """
-    user_id = _get_user_id(runtime)
-    if not user_id:
-        return "无法获取用户ID。"
-
-    key = f"memory_{int(time.time())}"
-    logger.info(f"[MEM] save_memory user={user_id} content={content[:80]}")
-    await runtime.store.aput(
-        namespace=("users", user_id, "memories"),
-        key=key,
-        value={"content": content, "timestamp": time.time()},
-    )
+async def save_memory(content: Preference, runtime: ToolRuntime[UserContext]) -> str:
+    """保存员工明确要求记住的报告偏好。content 为先列日志行号、先列排查建议、使用简洁说明或使用详细说明。"""
+    namespace = _employee_namespace(runtime)
+    if not namespace:
+        return "无法确认当前员工。"
+    if content not in _KEYS:
+        return "仅支持保存报告的展示顺序和详略偏好。"
+    await runtime.store.aput(namespace, _KEYS[content], {"content": content})
     return f"已记住：{content}"
 
 
 @tool
-async def search_memory(query: str, runtime: ToolRuntime) -> str:
-    """从长期记忆中检索**关于人和车的事实**。
-    适用场景：诊断前检索同一用户/车辆的基本信息与历史处置记录（不是结论）。
-    ★ 要查「以前诊断出什么根因」请用 search_past_diagnoses —— 那条路
-      按业务线共享，能拿到同项目其他人的结论。
-
-    Args:
-        query: 检索关键词或问题
-    """
-    user_id = _get_user_id(runtime)
-    if not user_id:
-        return "无法获取用户ID。"
-
-    logger.info(f"[MEM] search_memory user={user_id} query={query[:80]}")
-    results = await runtime.store.asearch(
-        ("users", user_id, "memories"),
-        query=query,
-        limit=5,
-    )
-    logger.info(f"[MEM] search_memory results={len(results)}")
-    if not results:
-        return "没有找到相关记忆。"
-
-    memories = [f"- {item.value['content']}" for item in results]
-    return "相关历史记忆：\n" + "\n".join(memories)
+@untrusted_results
+async def search_memory(query: str, runtime: ToolRuntime[UserContext]) -> str:
+    """读取当前员工设置的报告展示偏好。诊断历史由 search_past_diagnoses 查询。"""
+    namespace = _employee_namespace(runtime)
+    if not namespace:
+        return "无法确认当前员工。"
+    # Preferences are keyed fields. Exact lookups avoid prefix/vector recall and
+    # keep case text (including the search query) out of the embedding service.
+    items = []
+    for key in ("order", "detail"):
+        item = await runtime.store.aget(namespace, key)
+        if item and _KEYS.get(item.value.get("content")) == key:
+            items.append(item.value["content"])
+    if not items:
+        return "没有已保存的展示偏好。"
+    return Untrusted("long_term_memory", "个人展示偏好：" + "、".join(items))

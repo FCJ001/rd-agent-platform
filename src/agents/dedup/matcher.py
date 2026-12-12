@@ -38,12 +38,9 @@ class DedupResult:
 
 
 def get_embedding_model():
-    from langchain_community.embeddings import DashScopeEmbeddings
+    from src.agents.model_provider import build_embeddings
 
-    return DashScopeEmbeddings(
-        model="text-embedding-v3",
-        dashscope_api_key=settings.DASHSCOPE_API_KEY,
-    )
+    return build_embeddings(settings)
 
 
 def _split_dtc(dtc_str: str | None) -> set[str]:
@@ -55,7 +52,8 @@ def _split_dtc(dtc_str: str | None) -> set[str]:
 class DedupMatcher:
     """问题去重匹配器。双门槛：向量相似 (Milvus ANN) ≥ 0.88 + 结构化精确匹配。"""
 
-    def __init__(self):
+    def __init__(self, *, identity=None):
+        self.identity = identity
         self._embedding_model = None
 
     @property
@@ -130,7 +128,7 @@ class DedupMatcher:
             logger.info(f"[DEDUP] milvus recall: {len(hits)} hits")
             ids = [h["id"] for h in hits]
             sim_by_id = {h["id"]: h["similarity"] for h in hits}
-            rows = await self._load_issues_by_ids(ids)
+            rows = await self._load_candidates(scope, ids=ids)
             # 候选行附上召回相似度，交给统一的结构化门槛
             candidates = [dict(row, _similarity=sim_by_id.get(row["id"], 0.0)) for row in rows]
         except Exception as e:
@@ -208,9 +206,7 @@ class DedupMatcher:
         """降级召回：Milvus 不可用时加载近 90 天候选，逐条 embed + 本地余弦。
 
         返回的候选带 _similarity 字段，与 Milvus 路径同构。"""
-        candidates = await self._load_candidates_full(
-            source.get("business_line", "") or "", exclude_id=source_id
-        )
+        candidates = await self._load_candidates(source.get("business_line", "") or "", exclude_id=source_id)
         logger.info(f"[DEDUP] bruteforce candidates loaded: {len(candidates)}")
 
         def _score(cand: dict) -> float | None:
@@ -299,77 +295,32 @@ class DedupMatcher:
             logger.warning(f"[DEDUP] 加载问题单失败 issue_id={issue_id}: {e}")
             return None
 
-    async def _load_issues_by_ids(self, ids: list[int]) -> list[dict]:
-        """按 Milvus 召回的 id 批量加载候选行。"""
-        if not ids:
+    async def _load_candidates(self, business_line, *, ids=None, exclude_id=None):
+        """Authorize rows before returning text for comparison or embedding."""
+        from sqlalchemy import func, select, text
+        from src.core.permissions import build_issue_filters
+        from src.infra.db import session_scope
+        from src.modules.alm.model import AlmIssue
+
+        if ids == []:
             return []
-
-        def _sync():
-            conn = self._pg_connect()
-            try:
-                cur = conn.cursor()
-                cur.execute(
-                    "SELECT id, issue_no, title, description, dtc_snapshot, model_code, "
-                    "sw_version, business_line FROM alm_issues WHERE id = ANY(%s) "
-                    "AND status IN ('open', 'analyzing')",
-                    (ids,),
-                )
-                rows = cur.fetchall()
-                cur.close()
-                return [
-                    {"id": r[0], "issue_no": r[1], "title": r[2],
-                     "description": r[3] or "", "dtc_snapshot": r[4] or "",
-                     "model_code": r[5] or "", "sw_version": r[6] or "",
-                     "business_line": r[7] or ""}
-                    for r in rows
-                ]
-            finally:
-                conn.close()
-
-        try:
-            return await asyncio.to_thread(_sync)
-        except Exception as e:
-            logger.warning(f"[DEDUP] 批量加载候选失败: {e}")
-            return []
-
-    async def _load_candidates_full(self, business_line: str = "", exclude_id: int | None = None) -> list[dict]:
-        """降级候选池。business_line 留空时不过滤（与 Milvus 路径同构）。"""
-        def _sync():
-            conn = self._pg_connect()
-            try:
-                cur = conn.cursor()
-                sql = (
-                    "SELECT id, issue_no, title, description, dtc_snapshot, model_code, "
-                    "sw_version, business_line FROM alm_issues "
-                    "WHERE status IN ('open', 'analyzing') "
-                    "AND updated_at > NOW() - INTERVAL '90 days' "
-                )
-                params: list = []
-                if business_line:
-                    sql += " AND business_line = %s"
-                    params.append(business_line)
-                if exclude_id:
-                    sql += " AND id != %s"
-                    params.append(exclude_id)
-                sql += " ORDER BY updated_at DESC LIMIT 50"
-                cur.execute(sql, params)
-                rows = cur.fetchall()
-                cur.close()
-                return [
-                    {"id": r[0], "issue_no": r[1], "title": r[2],
-                     "description": r[3] or "", "dtc_snapshot": r[4] or "",
-                     "model_code": r[5] or "", "sw_version": r[6] or "",
-                     "business_line": r[7] or ""}
-                    for r in rows
-                ]
-            finally:
-                conn.close()
-
-        try:
-            return await asyncio.to_thread(_sync)
-        except Exception as e:
-            logger.warning(f"[DEDUP] 加载降级候选失败: {e}")
-            return []
+        stmt = select(
+            AlmIssue.id, AlmIssue.issue_no, AlmIssue.title, AlmIssue.description,
+            AlmIssue.dtc_snapshot, AlmIssue.model_code, AlmIssue.sw_version, AlmIssue.business_line,
+        ).where(AlmIssue.status.in_(("open", "analyzing")))
+        if self.identity is not None:
+            stmt = stmt.where(*build_issue_filters(self.identity))
+        if business_line:
+            stmt = stmt.where(AlmIssue.business_line == business_line)
+        if ids is not None:
+            stmt = stmt.where(AlmIssue.id.in_(ids))
+        else:
+            if exclude_id:
+                stmt = stmt.where(AlmIssue.id != exclude_id)
+            stmt = stmt.where(AlmIssue.updated_at > func.now() - text("interval '90 days'"))
+            stmt = stmt.order_by(AlmIssue.updated_at.desc()).limit(50)
+        async with session_scope() as db:
+            return [dict(row) for row in (await db.execute(stmt)).mappings()]
 
 
 def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:

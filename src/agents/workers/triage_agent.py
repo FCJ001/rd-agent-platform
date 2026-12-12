@@ -5,7 +5,7 @@ from functools import lru_cache
 
 from src.agents.triage.state import TriageState, TriagePhase
 from src.agents.triage.graph import (
-    TriageDeps, run_triage, _get_llm_json, _get_llm_chat,
+    TriageDeps, run_triage, _get_llm_json, _get_llm_chat, _get_llm_conclude,
 )
 from src.core.config import get_settings
 from src.infra.db import session_scope
@@ -19,10 +19,16 @@ class TriageAgent:
     def __init__(self):
         self.llm_json = _get_llm_json()
         self.llm_chat = _get_llm_chat()
+        # 结论节点专用（不挂模型降级，见 graph.TriageDeps 注释）
+        self.llm_conclude = _get_llm_conclude()
 
     def _build_deps(self) -> TriageDeps:
         # session_scope：节点写库（save_triage_result 等）退出时真正 commit
-        return TriageDeps(llm_json=self.llm_json, llm_chat=self.llm_chat, db_session_factory=session_scope)
+        return TriageDeps(
+            llm_json=self.llm_json, llm_chat=self.llm_chat,
+            llm_conclude=self.llm_conclude,
+            db_session_factory=session_scope,
+        )
 
     async def diagnose(
         self,
@@ -32,6 +38,9 @@ class TriageAgent:
         existing_state: TriageState | dict | None = None,
         business_line: str = "",
         user_id: str = "",
+        viewer_role: str = "customer",
+        owner_domain_id: int | None = None,
+        access_version: int = 1,
     ) -> dict:
         """
         执行一轮分诊诊断。
@@ -67,7 +76,7 @@ class TriageAgent:
             deps=deps,
             existing_state=prev_state,
             business_line=business_line,
-            user_id=user_id,
+            user_id=user_id, access_version=access_version, viewer_role=viewer_role, owner_domain_id=owner_domain_id, issue_id=issue_id,
         )
 
         # Marshal candidates to dicts
